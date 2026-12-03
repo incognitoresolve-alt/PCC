@@ -81,6 +81,23 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 @keyframes sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:8px}
+.btn:disabled{cursor:not-allowed}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400;cursor:pointer;min-height:48px}
+.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok);flex:none;padding:0}
+.chk input:disabled{opacity:1;cursor:default}
+.chk small{display:block;color:var(--mute);font-size:14px}
+.chk.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.secs{display:grid;gap:18px}
+.sec{display:grid;gap:6px}
+.prog{height:10px;background:var(--surf);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:4px}
+.prog i{display:block;height:100%;background:var(--ok)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.nav a{padding:8px 14px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.nav a[aria-current=page]{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.trow{display:grid;grid-template-columns:minmax(6em,10em) minmax(0,1fr) auto;gap:8px;align-items:center}
+@media(max-width:600px){.trow{grid-template-columns:minmax(0,1fr) auto}.trow input:first-child{grid-column:1/-1}}
+.seal{border:2px solid var(--ok);border-radius:12px;padding:16px;display:grid;gap:6px}
+.seal b{font:700 20px/1.2 Sora,sans-serif;color:var(--ok)}
 </style>
 
 <header class="band top"><div class="wrap">
@@ -101,6 +118,8 @@ const PRIOS = ["Normale","Importante","Urgente"];
 const NTYPES = {decision:"Décision",action:"Action",obs:"Observation"};
 const STATUTS = {nouvelle:"Nouvelle",cours:"En cours",traitee:"Traitée"};
 const MAX_PER_DAY = 20;
+const STARTER = [["Salle & accueil","Salle ouverte, aérée et à bonne température"],["Salle & accueil","Chaises et allées disposées"],["Salle & accueil","Toilettes propres et approvisionnées"],["Salle & accueil","Équipe d’accueil en place"],["Son & image","Micros testés, piles chargées"],["Son & image","Console son réglée"],["Son & image","Vidéoprojecteur et paroles des chants prêts"],["Son & image","Diffusion en ligne testée"],["Louange","Instruments accordés et répétition faite"],["Louange","Liste des chants transmise à la technique"],["Programme","Ordre du culte communiqué aux intervenants"],["Programme","Orateur confirmé"],["Programme","Annonces validées"],["Programme","Corbeilles et équipe d’offrande prêtes"],["Sécurité","Issues de secours dégagées"],["Sécurité","Trousse de secours vérifiée"],["Sécurité","Extincteurs accessibles"],["Sécurité","Responsable sécurité désigné"]];
+const fdt = t => { try{ const d=new Date(t); return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) }catch(e){ return '' } };
 
 const root = document.getElementById('root');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -109,9 +128,21 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'notes', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null };
+const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set() };
 
-function route(){ const h = location.hash.slice(1); return h.startsWith('formulaire') ? {form:true, ev:h.split('-').slice(1).join('-')||null} : {form:false}; }
+function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
+const nm = id => S.names[id] || (id===S.uid ? 'vous' : 'un membre');
+function refreshNames(){
+  if(!S.user) return;
+  const ids = new Set();
+  Object.values(S.checks).forEach(c => { Object.values(c.items||{}).forEach(i => i.by && ids.add(i.by)); if(c.valide?.by) ids.add(c.valide.by); (c.historique||[]).forEach(h => { h.by && ids.add(h.by); h.rouvertPar && ids.add(h.rouvertPar); }); });
+  const todo = [...ids].filter(i => !S.asked.has(i)); if(!todo.length) return;
+  todo.forEach(i => S.asked.add(i));
+  S.user.profiles(todo).then(ps => { let ch=false; todo.forEach(i => { if(ps[i]?.name){ S.names[i]=ps[i].name; ch=true; } }); if(ch) render(); });
+}
+function nav(active){
+  return `<nav class="nav">${S.admin?'<a href="#">← Espace coordinateur</a>':''}<a href="#formulaire" ${active==='formulaire'?'aria-current="page"':''}>Remarques</a><a href="#checklist" ${active==='checklist'?'aria-current="page"':''}>Checklist</a></nav>`;
+}
 
 async function boot(){
   const c = window.claude;
@@ -125,6 +156,8 @@ async function boot(){
   const done = () => { clearTimeout(t); S.timedOut = false; S.loaded = true; render(); };
   const onErr = e => { clearTimeout(t); S.loaded = true; S.err = e?.code; render(); };
   db.collection('evenements').onSnapshot(s => { S.events = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')); if(!s.metadata.fromCache) done(); else render(); }, onErr);
+  db.doc('config/checklist').onSnapshot(s => { S.tpl = (s.exists && s.data().items) || []; render(); }, ()=>{});
+  db.collection('checks').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.checks = m; render(); }, ()=>{});
   if(S.uid) db.doc('remarques/'+S.uid).onSnapshot(s => { S.mine = (s.exists && s.data().items) || []; render(); }, ()=>{});
   if(S.admin){
     db.collection('notes').onSnapshot(s => { S.notes = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)); render(); }, ()=>{});
@@ -143,11 +176,11 @@ function renderForm(){
   document.getElementById('h').textContent = 'Vos remarques pour l’événement';
   document.getElementById('sub').textContent = 'Partagez ce que votre groupe a observé ou souhaite signaler. Le coordinateur reçoit chaque remarque.';
   if(!S.loaded) return root.innerHTML = S.timedOut ? `<div class="msg err">Connexion lente : les données ne sont pas encore disponibles. Réessayez dans un instant.</div>` : `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
-  if(!open.length) return root.innerHTML = `<div class="empty"><h2>Aucun événement ouvert</h2><p>Le formulaire sera disponible dès que le coordinateur ouvrira un événement.</p></div>`;
+  if(!open.length) return root.innerHTML = nav('formulaire') + `<div class="empty"><h2>Aucun événement ouvert</h2><p>Le formulaire sera disponible dès que le coordinateur ouvrira un événement.</p></div>`;
   const today = new Date().toISOString().slice(0,10);
   const sentToday = S.mine.filter(m => new Date(m.at).toISOString().slice(0,10) === today).length;
   const mineList = S.mine.slice().reverse().slice(0,10);
-  root.innerHTML = `<form class="form stackf panel" id="rf" novalidate>
+  root.innerHTML = nav('formulaire') + `<form class="form stackf panel" id="rf" novalidate>
     <label>Événement *<select id="r-ev" required><option value="">Choisir…</option>${open.map(e=>`<option value="${esc(e.id)}"${e.id===pre?' selected':''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}</select></label>
     <div class="grid2">
       <label>Votre groupe *<select id="r-gr" required><option value="">Choisir…</option>${opts(GROUPES)}</select></label>
@@ -195,7 +228,8 @@ function stats(evId){
   const notes = S.notes.filter(n => n.eventId===evId);
   const st = r => S.suivi[r.key]?.statut || 'nouvelle';
   const count = (arr, f) => arr.reduce((m,x)=>(m[f(x)]=(m[f(x)]||0)+1,m),{});
-  return { rems, notes, st, byCat:count(rems,r=>r.categorie), byGr:count(rems,r=>r.groupe), byPr:count(rems,r=>r.priorite), bySt:count(rems,st),
+  const ck = S.checks[evId] || {}, ckDone = S.tpl.filter(t => ck.items?.[t.id]?.ok).length;
+  return { ck, ckDone, ckTotal:S.tpl.length, rems, notes, st, byCat:count(rems,r=>r.categorie), byGr:count(rems,r=>r.groupe), byPr:count(rems,r=>r.priorite), bySt:count(rems,st),
     actions:notes.filter(n=>n.type==='action'), open:notes.filter(n=>n.type==='action'&&!n.fait).length };
 }
 function bars(obj){
@@ -229,7 +263,7 @@ function shareLink(ev){ return SHARE_URL ? `${SHARE_URL}#formulaire-${ev.id}` : 
 function sheet(ev){
   const s = stats(ev.id);
   const urg = s.rems.filter(r=>r.priorite==='Urgente' && s.st(r)!=='traitee').length;
-  const tabs = [['notes',`Notes (${s.notes.length})`],['rem',`Remarques (${s.rems.length})`],['rapport','Rapport'],['partage','Partager']];
+  const tabs = [['check',`Checklist ${s.ck.valide?'✓':`(${s.ckDone}/${s.ckTotal})`}`],['notes',`Notes (${s.notes.length})`],['rem',`Remarques (${s.rems.length})`],['rapport','Rapport'],['partage','Partager']];
   return `<article class="sheet">
     <div class="sheet-head"><div class="row" style="justify-content:space-between"><div><h2>${esc(ev.titre)}</h2>
       <p class="mute" style="margin:.3em 0 0">${esc(fdate(ev.date))}${ev.heure?' · '+esc(ev.heure):''}${ev.lieu?' · '+esc(ev.lieu):''}${ev.responsable?' · Resp. '+esc(ev.responsable):''}</p></div>
@@ -237,7 +271,7 @@ function sheet(ev){
       <div class="kpis"><div class="kpi"><b>${s.rems.length}</b><span>remarques</span></div><div class="kpi"><b>${Object.keys(s.byGr).length}</b><span>groupes</span></div><div class="kpi"><b>${urg}</b><span>urgences ouvertes</span></div><div class="kpi"><b>${s.open}</b><span>actions à faire</span></div></div>
     </div>
     <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div>
-    <div class="pane">${S.tab==='notes'?paneNotes(ev,s):S.tab==='rem'?paneRem(s):S.tab==='rapport'?paneRep(ev,s):panePartage(ev)}</div>
+    <div class="pane">${S.tab==='check'?paneCheck(ev):S.tab==='notes'?paneNotes(ev,s):S.tab==='rem'?paneRem(s):S.tab==='rapport'?paneRep(ev,s):panePartage(ev)}</div>
   </article>`;
 }
 function paneNotes(ev,s){
@@ -262,6 +296,8 @@ function reportMd(ev,s){
   const L = [], ls = (o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`- ${k} : ${v}`);
   L.push(`# Rapport — ${ev.titre}`, '', `- Date : ${fdate(ev.date)}${ev.heure?' à '+ev.heure:''}`, ev.lieu?`- Lieu : ${ev.lieu}`:'', ev.responsable?`- Responsable : ${ev.responsable}`:'', `- Rapport généré le ${new Date().toLocaleString('fr-FR')}`, '');
   L.push('## Synthèse', `- ${s.rems.length} remarque(s) reçue(s) de ${Object.keys(s.byGr).length} groupe(s)`, `- ${s.bySt.traitee||0} traitée(s), ${s.bySt.cours||0} en cours, ${s.bySt.nouvelle||0} nouvelle(s)`, `- ${s.actions.length} action(s), dont ${s.open} à faire`, '');
+  L.push('## Checklist', s.ck.valide ? `Validée le ${fdt(s.ck.valide.at)} par ${s.ck.valide.nom} (compte : ${nm(s.ck.valide.by)}).` : `Non validée : ${s.ckDone}/${s.ckTotal} points vérifiés.`,
+    ...(s.ck.valide?.snapshot || S.tpl.map(t => ({section:t.section, label:t.label, ...(s.ck.items?.[t.id]||{})}))).map(i => `- [${i.ok===false||!i.at?' ':'x'}] ${i.section} · ${i.label}${i.at?` — ${nm(i.by)}, ${fdt(i.at)}`:''}`), '');
   L.push('## Décisions', ...(s.notes.filter(n=>n.type==='decision').map(n=>`- ${n.texte}`)), '');
   L.push('## Actions', ...(s.actions.map(n=>`- [${n.fait?'x':' '}] ${n.texte}${n.qui?' — '+n.qui:''}${n.ech?' (avant le '+fdate(n.ech)+')':''}`)), '');
   L.push('## Observations', ...(s.notes.filter(n=>n.type==='obs').map(n=>`- ${n.texte}`)), '');
@@ -276,6 +312,7 @@ function paneRep(ev,s){
   return `<div class="row"><button class="btn" id="dl-md">Télécharger (.md)</button><button class="btn ghost" id="dl-html">Télécharger (.html imprimable)</button><button class="btn ghost" id="cp">Copier le texte</button><span id="rep-msg" class="mute" role="status"></span></div>
   <div class="rep stackf">
     <p><b>${s.rems.length} remarques</b> reçues de <b>${Object.keys(s.byGr).length} groupes</b> · ${s.bySt.traitee||0} traitées · ${s.actions.length} actions dont ${s.open} à faire.</p>
+    <h3>Checklist</h3><p>${s.ck.valide ? `Validée le <b>${esc(fdt(s.ck.valide.at))}</b> par <b>${esc(s.ck.valide.nom)}</b> (compte : ${esc(nm(s.ck.valide.by))}).` : `Non validée : ${s.ckDone}/${s.ckTotal} points vérifiés.`}</p>
     ${sec('Points urgents', urg, r=>`<li><b>${esc(r.groupe)}</b> · ${esc(r.categorie)} · ${esc(STATUTS[s.st(r)])} : ${esc(r.texte)}</li>`)}
     ${sec('Décisions', s.notes.filter(n=>n.type==='decision'), n=>`<li>${esc(n.texte)}</li>`)}
     ${sec('Actions', s.actions, n=>`<li>${n.fait?'✓ ':''}${esc(n.texte)}${n.qui?` — <b>${esc(n.qui)}</b>`:''}${n.ech?` · avant le ${esc(fdate(n.ech))}`:''}</li>`)}
@@ -288,6 +325,8 @@ function panePartage(ev){
   return `<h3>Lien du formulaire pour cet événement</h3>
   <p class="mute">Diffusez ce lien dans les groupes (WhatsApp, e-mail…). Les membres arrivent directement sur le formulaire, sans voir vos notes ni les remarques des autres.</p>
   <div class="share"><code id="lnk">${esc(shareLink(ev))}</code><button class="btn" id="cp-l">Copier le lien</button></div><span id="l-msg" class="mute" role="status"></span>
+  <h3>Lien de la checklist (membres PCC)</h3>
+  <div class="share"><code id="lnk2">${esc((SHARE_URL||'(lien de l’artefact)')+'#checklist-'+ev.id)}</code><button class="btn" id="cp-l2">Copier le lien</button></div>
   <p class="mute">Accès requis : chaque membre doit avoir un compte claude.ai et le niveau « Contributeur » (menu Partager de cet artefact).</p>
   <div class="row"><button class="btn ghost" data-toggle>${ev.ouvert===false?'Rouvrir le formulaire':'Fermer le formulaire'}</button>${delBtn('ev',ev.id)}</div>`;
 }
@@ -319,6 +358,8 @@ function bindAdmin(ev){
   const tg=root.querySelector('[data-toggle]'); if(tg) tg.onclick=async()=>{ tg.disabled=true; await save(()=>S.db.doc('evenements/'+ev.id).update({ouvert:ev.ouvert===false})); };
   const copy = async (txt, el) => { try{ await navigator.clipboard.writeText(txt); el.textContent='Copié.' }catch(e){ el.textContent='Copie impossible : sélectionnez le texte manuellement.' } };
   if($('cp-l')) $('cp-l').onclick=()=>copy($('lnk').textContent, $('l-msg'));
+  if($('cp-l2')) $('cp-l2').onclick=()=>copy($('lnk2').textContent, $('l-msg'));
+  bindCheck(ev);
   if($('dl-md')){
     const s=stats(ev.id), md=reportMd(ev,s), name='rapport-'+(ev.date||'')+'-'+ev.titre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
     const dl = async (filename, data) => { const m=$('rep-msg'); try{ const d=await claude.use('downloads'); if(!d){ m.textContent='Téléchargement indisponible ici : utilisez « Copier le texte ».'; return; } await d.save({filename, data}); m.textContent='Rapport enregistré.'; }catch(e){ m.textContent = e?.code==='declined'?'Téléchargement annulé.':'Téléchargement impossible : utilisez « Copier le texte ».'; } };
@@ -327,11 +368,98 @@ function bindAdmin(ev){
     $('cp').onclick=()=>copy(md, $('rep-msg'));
   }
 }
+/* ---------- Checklist ---------- */
+function paneCheck(ev){
+  if(S.admin && S.tplDraft) return paneTpl();
+  const c = S.checks[ev.id] || {}, it = c.items || {}, tpl = S.tpl, v = c.valide;
+  if(!tpl.length) return `<div class="empty"><h2>Aucune checklist définie</h2><p>${S.admin?'Définissez les points à vérifier avant chaque culte. Le même modèle s’applique à tous les événements.':'Le responsable PCC n’a pas encore défini la checklist.'}</p>${S.admin?'<div class="row" style="justify-content:center"><button class="btn" data-tstart>Partir d’un modèle de départ</button><button class="btn ghost" data-tedit>Créer de zéro</button></div>':''}</div>`;
+  const list = v ? v.snapshot : tpl.map(t => ({id:t.id, section:t.section||'Général', label:t.label, ...(it[t.id]||{})}));
+  const done = list.filter(i => i.ok).length, pct = list.length ? done/list.length*100 : 0;
+  const secs = [...new Set(list.map(i => i.section||'Général'))];
+  const head = `<div class="row" style="justify-content:space-between"><div style="flex:1 1 14em"><div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div><span class="mute">${done}/${list.length} points vérifiés</span></div>${S.admin&&!v?'<button class="btn sm ghost" data-tedit>Modifier le modèle</button>':''}</div>`;
+  const rows = secs.map(sec => `<div class="sec"><h3>${esc(sec)}</h3>${list.filter(i => (i.section||'Général')===sec).map(i => `<label class="chk ${i.ok?'on':''}"><input type="checkbox" data-chk="${esc(i.id||'')}" ${i.ok?'checked':''} ${v?'disabled':''}><span>${esc(i.label)}${i.at?`<small>${i.ok?'Vérifié':'Décoché'} par ${esc(nm(i.by))} · ${esc(fdt(i.at))}</small>`:''}</span></label>`).join('')}</div>`).join('');
+  const hist = (c.historique||[]).length ? `<details><summary class="mute">Validations précédentes (${c.historique.length})</summary><ul>${c.historique.map(h => `<li>Validée le ${esc(fdt(h.at))} par ${esc(h.nom)}, rouverte le ${esc(fdt(h.rouvertLe))} par ${esc(nm(h.rouvertPar))}</li>`).join('')}</ul></details>` : '';
+  const seal = v ? `<div class="seal" role="status"><b>✓ Checklist validée</b><span>Le ${esc(fdt(v.at))}, par <strong>${esc(v.nom)}</strong> (compte : ${esc(nm(v.by))}).</span><span class="mute">Tous les ${list.length} points ont été vérifiés. Cette version est figée.</span>${S.admin?`<div class="row">${S.confirm==='reopen:'+ev.id?'<span class="mute">Rouvrir efface le sceau (il reste dans l’historique) ?</span><button class="btn sm del" data-reopen>Oui, rouvrir</button><button class="btn sm ghost" data-delno>Annuler</button>':'<button class="btn sm ghost" data-reopenask>Rouvrir la checklist</button>'}</div>`:''}</div>`
+    : `<div class="panel stackf"><h3>Valider la checklist</h3><p class="mute" style="margin:0">${done<list.length?`Encore ${list.length-done} point(s) à vérifier avant de pouvoir valider.`:'Tous les points sont vérifiés. Signez pour enregistrer la date, l’heure et votre nom.'}</p>
+      <label>Votre nom (signature) *<input id="c-sig" maxlength="60" autocomplete="name"></label><div id="c-msg" role="status"></div>
+      <div><button class="btn" id="c-go" ${done<list.length?'disabled':''}>Valider la checklist</button></div></div>`;
+  return `${v?seal:''}${head}<div class="secs">${rows}</div><div id="k-msg" role="status"></div>${v?'':seal}${hist}`;
+}
+function paneTpl(){
+  const d = S.tplDraft;
+  return `<div class="row" style="justify-content:space-between"><h3>Modèle de checklist</h3><span class="mute">${d.length} point(s) · s’applique à tous les événements</span></div>
+  <p class="mute" style="margin:0">Section (ex. Son &amp; image) et point à vérifier. Les coches déjà faites sont conservées pour les points inchangés ; les checklists déjà validées restent figées.</p>
+  <div class="stackf">${d.map((t,i) => `<div class="trow"><input id="t-s-${i}" data-ts="${i}" value="${esc(t.section)}" maxlength="40" placeholder="Section" aria-label="Section"><input id="t-l-${i}" data-tl="${i}" value="${esc(t.label)}" maxlength="140" placeholder="Point à vérifier" aria-label="Point à vérifier"><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm ghost" data-tmv="${i}:-1" aria-label="Monter" ${i?'':'disabled'}>↑</button><button class="btn sm ghost" data-tmv="${i}:1" aria-label="Descendre" ${i<d.length-1?'':'disabled'}>↓</button><button class="btn sm del" data-tdel="${i}" aria-label="Supprimer">✕</button></div></div>`).join('')}</div>
+  <div><button class="btn ghost" data-tadd>+ Ajouter un point</button></div>
+  <div id="t-msg" role="status"></div>
+  <div class="row"><button class="btn" data-tsave>Enregistrer le modèle</button><button class="btn ghost" data-tcancel>Annuler</button></div>`;
+}
+function bindCheck(ev){
+  const $ = id => document.getElementById(id), q = s => root.querySelectorAll(s);
+  const err = (t, id='k-msg') => { const m=$(id); if(m){ m.className='msg err'; m.textContent=t; } };
+  const wErr = e => e?.code==='invalid_argument' ? 'Votre accès ne permet pas de cocher. Demandez l’accès « Contributeur » au responsable.' : 'Enregistrement impossible. Réessayez.';
+  q('[data-tstart]').forEach(b => b.onclick = () => { S.tplDraft = STARTER.map(([section,label]) => ({id:nid('c'), section, label})); render(); });
+  q('[data-tedit]').forEach(b => b.onclick = () => { S.tplDraft = S.tpl.length ? S.tpl.map(t => ({...t})) : [{id:nid('c'), section:'Général', label:''}]; render(); });
+  q('[data-ts]').forEach(i => i.oninput = () => S.tplDraft[+i.dataset.ts].section = i.value);
+  q('[data-tl]').forEach(i => i.oninput = () => S.tplDraft[+i.dataset.tl].label = i.value);
+  q('[data-tmv]').forEach(b => b.onclick = () => { const [i,dir] = b.dataset.tmv.split(':').map(Number), d = S.tplDraft; [d[i], d[i+dir]] = [d[i+dir], d[i]]; render(); });
+  q('[data-tdel]').forEach(b => b.onclick = () => { S.tplDraft.splice(+b.dataset.tdel, 1); render(); });
+  q('[data-tadd]').forEach(b => b.onclick = () => { const d = S.tplDraft; d.push({id:nid('c'), section:d.length?d[d.length-1].section:'Général', label:''}); render(); setTimeout(()=>$('t-l-'+(d.length-1))?.focus(),0); });
+  q('[data-tcancel]').forEach(b => b.onclick = () => { S.tplDraft = null; render(); });
+  q('[data-tsave]').forEach(b => b.onclick = async () => {
+    const items = S.tplDraft.map(t => ({id:t.id, section:t.section.trim().slice(0,40)||'Général', label:t.label.trim().slice(0,140)})).filter(t => t.label);
+    if(!items.length) return err('Ajoutez au moins un point.', 't-msg');
+    if(items.length > 150) return err('150 points maximum.', 't-msg');
+    b.disabled = true;
+    try{ await S.db.doc('config/checklist').set({items, maj:Date.now(), par:S.uid}); S.tplDraft = null; render(); }catch(e){ err('Enregistrement impossible. Réessayez.', 't-msg'); b.disabled = false; }
+  });
+  if(!ev) return;
+  const ref = S.db.doc('checks/'+ev.id);
+  q('[data-chk]').forEach(cb => cb.onchange = async () => {
+    if(!S.uid){ cb.checked = !cb.checked; return err('Connectez-vous pour cocher.'); }
+    cb.disabled = true;
+    const patch = {items:{[cb.dataset.chk]:{ok:cb.checked, by:S.uid, at:Date.now()}}};
+    try{ S.checks[ev.id] ? await ref.update(patch) : await ref.set({...patch, valide:null, historique:[]}); }
+    catch(e){ cb.checked = !cb.checked; cb.disabled = false; err(wErr(e)); }
+  });
+  if($('c-go')) $('c-go').onclick = async () => {
+    const b = $('c-go'), nom = $('c-sig').value.trim(); if(b.disabled) return;
+    if(nom.length < 2) return err('Indiquez votre nom pour signer la validation.', 'c-msg');
+    const c = S.checks[ev.id] || {}, it = c.items || {};
+    if(!S.tpl.every(t => it[t.id]?.ok)) return err('Tous les points doivent être cochés.', 'c-msg');
+    b.disabled = true;
+    const snapshot = S.tpl.map(t => ({id:t.id, section:t.section||'Général', label:t.label, ok:true, by:it[t.id].by, at:it[t.id].at}));
+    try{ await ref.update({valide:{by:S.uid, nom:nom.slice(0,60), at:Date.now(), snapshot}}); }catch(e){ err(wErr(e), 'c-msg'); b.disabled = false; }
+  };
+  q('[data-reopenask]').forEach(b => b.onclick = () => { S.confirm = 'reopen:'+ev.id; render(); });
+  q('[data-reopen]').forEach(b => b.onclick = async () => {
+    b.disabled = true; S.confirm = null; const c = S.checks[ev.id];
+    const h = {by:c.valide.by, nom:c.valide.nom, at:c.valide.at, rouvertPar:S.uid, rouvertLe:Date.now()};
+    try{ await ref.update({valide:null, historique:[...(c.historique||[]), h].slice(-50)}); }catch(e){ err('Réouverture impossible. Réessayez.'); }
+  });
+  q('[data-delno]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+}
+function renderMemberCheck(){
+  document.getElementById('h').textContent = 'Checklist du culte';
+  document.getElementById('sub').textContent = 'Cochez chaque point vérifié. La validation finale enregistre la date, l’heure et le nom de la personne.';
+  if(!S.loaded) return root.innerHTML = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
+  if(!S.events.length) return root.innerHTML = nav('checklist') + `<div class="empty"><h2>Aucun événement</h2><p>La checklist apparaîtra dès qu’un événement sera créé.</p></div>`;
+  const r = route(), today = new Date().toISOString().slice(0,10);
+  const upcoming = S.events.filter(e => (e.date||'') >= today).sort((a,b) => a.date.localeCompare(b.date))[0];
+  const id = (r.ev && S.events.some(e => e.id===r.ev)) ? r.ev : (upcoming || S.events[0]).id;
+  const ev = S.events.find(e => e.id===id);
+  root.innerHTML = nav('checklist') + `<div class="form stackf"><label>Événement<select id="m-ev">${S.events.map(e => `<option value="${esc(e.id)}"${e.id===id?' selected':''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}</select></label>
+    <article class="sheet"><div class="pane">${paneCheck(ev)}</div></article></div>`;
+  document.getElementById('m-ev').onchange = e => { location.hash = 'checklist-' + e.target.value; };
+  bindCheck(ev);
+}
 function render(){
   if(!S.db) return;
-  const keep = document.activeElement && document.activeElement.id && /^(r-|e-|n-)/.test(document.activeElement.id);
+  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-)/.test(a.id||'');
   if(keep) return;
-  route().form || !S.admin ? renderForm() : renderAdmin();
+  const v = route().view;
+  if(v === 'checklist') renderMemberCheck(); else if(v === 'formulaire' || !S.admin) renderForm(); else renderAdmin();
+  refreshNames();
 }
 boot().catch(()=>fail("Une erreur est survenue au chargement. Rechargez la page."));
 }
