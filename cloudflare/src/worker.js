@@ -22,9 +22,11 @@ const RULES = [
   { path: 'lus', read: 'admin', write: 'admin' },
   { path: 'lus/{self}', read: 'interact', write: 'interact' },
   { path: 'debriefs', read: 'admin', write: 'admin' },
+  { path: 'todofait', read: 'admin', write: 'admin' },
+  { path: 'todofait/{self}', read: 'interact', write: 'interact' },
 ].map(r => ({ ...r, seg: r.path ? r.path.split('/') : [] }));
 const LV = { view: 1, interact: 2, admin: 3 };
-const SELF_COLLECTIONS = ['remarques', 'dispos', 'candidatures', 'confirm', 'lus'];
+const SELF_COLLECTIONS = ['remarques', 'dispos', 'candidatures', 'confirm', 'lus', 'todofait'];
 
 const SESSION_DAYS = 30;
 const MAX_DOC = 900_000;
