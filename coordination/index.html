@@ -211,7 +211,7 @@ body.stage .top{display:none}
 
 <script>
 {
-const SHARE_URL = "https://claude.ai/artifact/21hoQCxpbkEYMzVgrvTgk8";
+const SHARE_URL = window.PCC_SHARE_URL || "https://claude.ai/artifact/21hoQCxpbkEYMzVgrvTgk8";
 const GROUPES = ["Chorale / louange","Jeunesse","Accueil & protocole","Intercession","École du dimanche","Femmes","Hommes","Technique & média","Diaconie","Sécurité","Anciens / conseil","Autre"];
 const CATS = ["Logistique","Accueil","Louange & musique","Son & technique","Programme & horaires","Sécurité","Communication","Restauration","Finances","Prière & spirituel","Autre"];
 const PRIOS = ["Normale","Importante","Urgente"];
@@ -275,9 +275,9 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.ddOpen){ 
 
 async function boot(){
   const c = window.claude;
-  if(!c?.use){ return fail("Cet outil fonctionne uniquement depuis claude.ai : la base de données partagée et l'identification des membres sont fournies par Claude. Une copie hébergée ailleurs (Cloudflare, Netlify…) ne peut pas enregistrer.", true); }
+  if(!c?.use){ return fail("Le module de données n'a pas pu se charger. Rechargez la page."); }
   const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
-  if(!db){ return fail("Connectez-vous à claude.ai pour utiliser cet outil. Si vous l'êtes déjà, demandez l'accès au coordinateur."); }
+  if(!db){ return fail("Connectez-vous pour utiliser cet outil. Si vous l'êtes déjà, demandez l'accès au coordinateur."); }
   S.db = db; S.user = user;
   S.uid = user ? await user.id() : null;
   S.admin = user ? await user.canEdit() : false;
@@ -308,7 +308,7 @@ async function boot(){
   }
   window.addEventListener('hashchange', render);
 }
-function fail(m, link){ root.innerHTML = `<div class="empty"><h2>Accès indisponible</h2><p>${esc(m)}</p>${link?`<p><a class="btn" href="${SHARE_URL}" rel="noopener">Ouvrir sur claude.ai</a></p>`:''}</div>`; }
+function fail(m){ root.innerHTML = `<div class="empty"><h2>Accès indisponible</h2><p>${esc(m)}</p></div>`; }
 
 /* ---------- Formulaire public ---------- */
 function renderForm(){
@@ -351,7 +351,7 @@ async function submitRemark(ev){
   if(!GROUPES.includes(item.groupe)) return msg('Indiquez votre groupe.');
   if(!CATS.includes(item.categorie) || !PRIOS.includes(item.priorite)) return msg('Catégorie ou priorité invalide.');
   if(item.texte.length < 5) return msg('La remarque doit contenir au moins 5 caractères.');
-  if(!S.uid) return msg('Connectez-vous à claude.ai pour envoyer une remarque.');
+  if(!S.uid) return msg('Connectez-vous pour envoyer une remarque.');
   const today = new Date().toISOString().slice(0,10);
   if(S.mine.filter(m => new Date(m.at).toISOString().slice(0,10)===today).length >= MAX_PER_DAY) return msg(`Limite de ${MAX_PER_DAY} remarques par jour atteinte.`);
   btn.disabled = true; btn.textContent = 'Envoi…';
@@ -360,7 +360,7 @@ async function submitRemark(ev){
     await S.db.doc('remarques/'+S.uid).set({items, maj:Date.now()});
     $('r-tx').value = ''; msg('Merci ! Votre remarque a bien été transmise au coordinateur.', true);
   }catch(e){
-    msg(e?.code==='invalid_argument' ? "Votre accès ne permet pas encore d’envoyer. Demandez au coordinateur l’accès « Contributeur »." : e?.code==='quota_exceeded' ? 'Stockage plein : prévenez le coordinateur.' : 'Envoi impossible pour le moment. Réessayez dans un instant.');
+    msg(e?.code==='invalid_argument' ? "Votre accès ne permet pas encore d’envoyer. Demandez l’accès au responsable." : e?.code==='quota_exceeded' ? 'Stockage plein : prévenez le coordinateur.' : 'Envoi impossible pour le moment. Réessayez dans un instant.');
   }finally{ btn.disabled = false; btn.textContent = 'Envoyer la remarque'; }
 }
 
@@ -480,7 +480,7 @@ function panePartage(ev){
   <h3>Lien de la checklist (membres PCC)</h3>
   <div class="share"><code id="lnk2">${esc((SHARE_URL||'(lien de l’artefact)')+'#checklist-'+ev.id)}</code><button class="btn" id="cp-l2">Copier le lien</button>${extLink(wa(`Checklist PCC pour « ${ev.titre} » (${fdate(ev.date)}) : ${(SHARE_URL||'')+'#checklist-'+ev.id}`), 'Partager sur WhatsApp', 'btn ghost')}</div>
   <div class="row">${extLink(gcal(ev, 'Coordination PCC'), 'Ajouter à Google Agenda')}</div>
-  <p class="mute">Accès requis : chaque membre doit avoir un compte claude.ai et le niveau « Contributeur » (menu Partager de cet artefact).</p>
+  <p class="mute">Accès requis : chaque membre ouvre ce lien, crée son compte personnel puis se connecte.</p>
   <div class="row"><button class="btn ghost" data-toggle>${ev.ouvert===false?'Rouvrir le formulaire':'Fermer le formulaire'}</button>${delBtn('ev',ev.id)}</div>`;
 }
 async function save(fn, msgEl){ try{ await fn(); return true }catch(e){ if(msgEl){ msgEl.className='msg err'; msgEl.textContent = e?.code==='quota_exceeded'?'Stockage plein : supprimez d’anciens éléments.':'Enregistrement impossible. Réessayez.'; } return false } }
@@ -550,7 +550,7 @@ function paneTpl(){
 function bindCheck(ev){
   const $ = id => document.getElementById(id), q = s => root.querySelectorAll(s);
   const err = (t, id='k-msg') => { const m=$(id); if(m){ m.className='msg err'; m.textContent=t; } };
-  const wErr = e => e?.code==='invalid_argument' ? 'Votre accès ne permet pas de cocher. Demandez l’accès « Contributeur » au responsable.' : 'Enregistrement impossible. Réessayez.';
+  const wErr = e => e?.code==='invalid_argument' ? 'Votre accès ne permet pas de cocher. Demandez l’accès au responsable.' : 'Enregistrement impossible. Réessayez.';
   q('[data-tstart]').forEach(b => b.onclick = () => { S.tplDraft = STARTER.map(([section,label]) => ({id:nid('c'), section, label})); render(); });
   q('[data-tedit]').forEach(b => b.onclick = () => { S.tplDraft = S.tpl.length ? S.tpl.map(t => ({...t})) : [{id:nid('c'), section:'Général', label:''}]; render(); });
   q('[data-ts]').forEach(i => i.oninput = () => S.tplDraft[+i.dataset.ts].section = i.value);
@@ -639,7 +639,7 @@ function renderDispos(){
     if(!S.uid) return msg('Connectez-vous pour enregistrer.');
     const ref = S.db.doc('dispos/'+S.uid), body = {...patch, nom:nom.slice(0,60), maj:Date.now()};
     try{ S.dispos.some(d => d.id===S.uid) ? await ref.update(body) : await ref.set({items:{}, com:'', ...body}); msg('Enregistré.', true); }
-    catch(e){ msg(e?.code==='invalid_argument' ? 'Votre accès ne permet pas d’enregistrer. Demandez l’accès « Contributeur ».' : 'Enregistrement impossible. Réessayez.'); }
+    catch(e){ msg(e?.code==='invalid_argument' ? 'Votre accès ne permet pas d’enregistrer. Demandez l’accès au responsable.' : 'Enregistrement impossible. Réessayez.'); }
   };
   if($('d-csv')) $('d-csv').onclick = () => saveFile('disponibilites-pcc.csv', csv([['Membre', ...sl.map(x => x.title), 'Précision'], ...S.dispos.map(d => [d.nom||'Membre', ...sl.map(x => DV[d.items?.[x.key]]||''), d.com||''])]), $('d-msg'));
   $('d-save').onclick = () => save({com:$('d-com').value.trim().slice(0,200)});
@@ -676,10 +676,10 @@ function renderCand(){
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact) && d.contact.replace(/\D/g,'').length < 8) return msg('Indiquez un numéro de téléphone ou une adresse e-mail valide.');
     if(d.motivation.length < 20) return msg('Dites-nous en quelques mots pourquoi (20 caractères minimum).');
     if(!$('j-rg').checked) return msg('Merci d’accepter l’utilisation de vos informations pour le recrutement.');
-    if(!S.uid) return msg('Connectez-vous à claude.ai pour envoyer votre candidature.');
+    if(!S.uid) return msg('Connectez-vous pour envoyer votre candidature.');
     b.disabled = true; const now = Date.now();
     try{ await S.db.doc('candidatures/'+S.uid).set({...d, rgpd:true, at:S.myCand?.at || now, maj:now}); msg('Merci ! Votre candidature a bien été transmise.', true); }
-    catch(e){ msg(e?.code==='invalid_argument' ? 'Votre accès ne permet pas encore d’envoyer. Demandez l’accès « Contributeur » au responsable.' : 'Envoi impossible pour le moment. Réessayez.'); }
+    catch(e){ msg(e?.code==='invalid_argument' ? 'Votre accès ne permet pas encore d’envoyer. Demandez l’accès au responsable.' : 'Envoi impossible pour le moment. Réessayez.'); }
     finally{ b.disabled = false; }
   };
   if($('j-del')) $('j-del').onclick = async () => {
@@ -894,7 +894,7 @@ function renderServices(){
     const [key, r] = b.dataset.sv.split('|'); if(!S.uid) return; b.disabled = true;
     const ref = S.db.doc('confirm/'+S.uid), patch = {items:{[key]:{r, at:Date.now()}}};
     try{ S.conf[S.uid] ? await ref.update(patch) : await ref.set(patch); }
-    catch(e){ const m = $('sv-msg'); m.className = 'msg err'; m.textContent = e?.code==='invalid_argument' ? 'Votre accès ne permet pas de répondre. Demandez l’accès « Contributeur ».' : 'Réponse non enregistrée. Réessayez.'; b.disabled = false; }
+    catch(e){ const m = $('sv-msg'); m.className = 'msg err'; m.textContent = e?.code==='invalid_argument' ? 'Votre accès ne permet pas de répondre. Demandez l’accès au responsable.' : 'Réponse non enregistrée. Réessayez.'; b.disabled = false; }
   });
 }
 const SKEL = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
