@@ -21,13 +21,14 @@ const RULES = [
   { path: 'confirm/{self}', read: 'interact', write: 'interact' },
   { path: 'lus', read: 'admin', write: 'admin' },
   { path: 'lus/{self}', read: 'interact', write: 'interact' },
+  { path: 'debriefs', read: 'admin', write: 'admin' },
 ].map(r => ({ ...r, seg: r.path ? r.path.split('/') : [] }));
 const LV = { view: 1, interact: 2, admin: 3 };
 const SELF_COLLECTIONS = ['remarques', 'dispos', 'candidatures', 'confirm', 'lus'];
 
 const SESSION_DAYS = 30;
-const MAX_DOC = 200_000;
-const MAX_BODY = 300_000;
+const MAX_DOC = 900_000;
+const MAX_BODY = 1_000_000;
 const PAGE = 500;
 const PBKDF2_ITER = 100_000;
 const COOKIE = '__Host-pcc';

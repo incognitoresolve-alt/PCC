@@ -70,6 +70,15 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .rep h3{margin-top:8px}
 .rep ul{margin:6px 0 0;padding-left:1.2em}
 .rep li{margin:4px 0;overflow-wrap:anywhere}
+.cr h4{margin:.4em 0 0;font:700 16px/1.3 Sora,system-ui,sans-serif}
+.cr .crmeta{list-style:none;padding:0}
+.cr .crl{padding-left:1.6em;margin:0}
+.cr .crl li{margin:10px 0}
+.cr .crl p{margin:2px 0}
+.bnum{font:700 14px Sora,system-ui,sans-serif;color:var(--pri)}
+.dbact{min-height:0}
+.dbedit{border-color:var(--pri)}
+@media(max-width:860px){.dbapp>section{order:-1}}
 .empty{text-align:center;padding:40px 16px;color:var(--mute)}
 .empty h2{color:var(--ink);margin-bottom:8px}
 .msg{padding:10px 14px;border-radius:8px;font-weight:600}
@@ -244,14 +253,16 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
+const S = { debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
 try{ S.latin = localStorage.getItem('pcc-latin')==='1'; }catch(e){}
 
-function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
+function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live|debriefing)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
 const nm = id => S.names[id] || (id===S.uid ? 'vous' : 'un membre');
 function refreshNames(){
   if(!S.user) return;
   const ids = new Set();
+  if(S.uid) ids.add(S.uid);
+  S.debriefs.forEach(d => [d.creePar, d.cr?.by].forEach(i => i && ids.add(i)));
   Object.values(S.checks).forEach(c => { Object.values(c.items||{}).forEach(i => i.by && ids.add(i.by)); if(c.valide?.by) ids.add(c.valide.by); (c.historique||[]).forEach(h => { h.by && ids.add(h.by); h.rouvertPar && ids.add(h.rouvertPar); }); });
   const todo = [...ids].filter(i => !S.asked.has(i)); if(!todo.length) return;
   todo.forEach(i => S.asked.add(i));
@@ -259,7 +270,7 @@ function refreshNames(){
 }
 function nav(active){
   const un = unread(), A = `Annonces${un ? `<span class="badge">${un}</span>` : ''}`;
-  const G = S.admin ? [['','Événements'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['equipe','Équipe',[['dispos','Disponibilités'],['recrutement','Recrutement']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
+  const G = S.admin ? [['','Événements'],['debriefing','Débriefing PH30'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['equipe','Équipe',[['dispos','Disponibilités'],['recrutement','Recrutement']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
     : [['services','Mes services'],['planning','Planning',[['calendrier','Calendrier'],['dispos','Disponibilités']]],['culte','Culte',[['chants','Chants'],['procedures','Procédures'],['checklist','Checklist']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Remarques']]]];
   const ln = ([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`;
   return `<nav class="nav" aria-label="Sections">${G.map(g => g[2] ? dd('n-'+g[0], g[1], g[2].map(ln).join(''), g[2].some(i=>i[0]===active)) : ln(g)).join('')}</nav>`;
@@ -302,6 +313,7 @@ async function boot(){
   db.collection('checks').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.checks = m; render(); }, ()=>{});
   if(S.uid) db.doc('remarques/'+S.uid).onSnapshot(s => { S.mine = (s.exists && s.data().items) || []; render(); }, ()=>{});
   if(S.admin){
+    db.collection('debriefs').onSnapshot(s => { S.debriefs = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.date||'').localeCompare(a.date||'') || (b.creeAt||0)-(a.creeAt||0)); render(); }, ()=>{});
     db.collection('notes').onSnapshot(s => { S.notes = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)); render(); }, ()=>{});
     db.collection('remarques').onSnapshot(s => { S.rems = s.docs.flatMap(d => (d.data().items||[]).map(r => ({...r, owner:d.id, key:d.id+'~'+r.id}))).sort((a,b)=>(b.at||0)-(a.at||0)); render(); }, ()=>{});
     db.collection('suivi').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.suivi = m; render(); }, ()=>{});
@@ -413,7 +425,7 @@ function sheet(ev){
     <div class="sheet-head"><div class="row" style="justify-content:space-between"><div><h2>${esc(ev.titre)}</h2>
       <p class="mute" style="margin:.3em 0 0">${esc(fdate(ev.date))}${ev.heure?' · '+esc(ev.heure):''}${ev.lieu?' · '+esc(ev.lieu):''}${ev.responsable?' · Resp. '+esc(ev.responsable):''}</p></div>
       <span class="tag" style="background:transparent;color:#fff">${ev.ouvert===false?'Formulaire fermé':'Formulaire ouvert'}</span></div>
-      <div class="row" style="margin-top:12px"><a class="btn sm lnk onband" href="#live-${esc(ev.id)}">Mode Live</a><button class="btn sm onband" data-proj="${esc(ev.id)}">Projection</button></div>
+      <div class="row" style="margin-top:12px"><a class="btn sm lnk onband" href="#live-${esc(ev.id)}">Mode Live</a><button class="btn sm onband" data-proj="${esc(ev.id)}">Projection</button><button class="btn sm onband" data-dbev="${esc(ev.id)}">Débriefing PH30</button></div>
       <div class="kpis"><div class="kpi"><b>${s.rems.length}</b><span>remarques</span></div><div class="kpi"><b>${Object.keys(s.byGr).length}</b><span>groupes</span></div><div class="kpi"><b>${urg}</b><span>urgences ouvertes</span></div><div class="kpi"><b>${s.open}</b><span>actions à faire</span></div></div>
     </div>
     <div class="tabs" role="tablist">${tabsHtml}</div>
@@ -450,6 +462,7 @@ function reportMd(ev,s){
   L.push('## Décisions', ...(s.notes.filter(n=>n.type==='decision').map(n=>`- ${n.texte}`)), '');
   L.push('## Actions', ...(s.actions.map(n=>`- [${n.fait?'x':' '}] ${n.texte}${n.qui?' — '+n.qui:''}${n.ech?' (avant le '+fdate(n.ech)+')':''}`)), '');
   L.push('## Observations', ...(s.notes.filter(n=>n.type==='obs').map(n=>`- ${n.texte}`)), '');
+  { const dbf = dbForEv(ev.id); if(dbf) L.push('## Débriefing PH30', dbSynth(dbf, dbf.cr), ...dbStats(dbf).plan.slice().sort(byEch).map(i => '- ' + dbAct(i)), ''); }
   L.push('## Remarques par catégorie', ...ls(s.byCat), '', '## Remarques par groupe', ...ls(s.byGr), '', '## Remarques par priorité', ...ls(s.byPr), '');
   L.push('## Détail des remarques');
   CATS.forEach(c=>{ const rs = s.rems.filter(r=>r.categorie===c); if(rs.length){ L.push('', `### ${c}`, ...rs.map(r=>`- [${r.priorite}] (${r.groupe}${r.nom?', '+r.nom:''} · ${STATUTS[s.st(r)]}) ${r.texte.replace(/\n+/g,' ')}`)); } });
@@ -469,6 +482,7 @@ function paneRep(ev,s){
     ${sec('Décisions', s.notes.filter(n=>n.type==='decision'), n=>`<li>${esc(n.texte)}</li>`)}
     ${sec('Actions', s.actions, n=>`<li>${n.fait?'✓ ':''}${esc(n.texte)}${n.qui?` — <b>${esc(n.qui)}</b>`:''}${n.ech?` · avant le ${esc(fdate(n.ech))}`:''}</li>`)}
     ${sec('Observations', s.notes.filter(n=>n.type==='obs'), n=>`<li>${esc(n.texte)}</li>`)}
+    ${(d => d ? `<h3>Débriefing PH30</h3><p>${esc(dbSynth(d, d.cr))} <a href="#debriefing-${esc(d.id)}">Voir le compte rendu</a></p>${dbStats(d).plan.length ? `<ul>${dbStats(d).plan.slice().sort(byEch).map(i => `<li>${i.fait ? '✓ ' : ''}${esc(dbAct(i))}</li>`).join('')}</ul>` : ''}` : '')(dbForEv(ev.id))}
     <div class="grid2"><div><h3>Par catégorie</h3>${bars(s.byCat)}</div><div><h3>Par groupe</h3>${bars(s.byGr)}</div></div>
     <h3>Toutes les remarques</h3>${CATS.map(c=>{const rs=s.rems.filter(r=>r.categorie===c);return rs.length?`<h3 style="font-size:16px">${esc(c)} (${rs.length})</h3><ul>${rs.map(r=>`<li>[${esc(r.priorite)}] <b>${esc(r.groupe)}</b>${r.nom?' ('+esc(r.nom)+')':''} : ${esc(r.texte)}</li>`).join('')}</ul>`:''}).join('') || '<p class="mute">Aucune remarque.</p>'}
   </div>`;
@@ -488,6 +502,7 @@ function bindAdmin(ev){
   const $ = id => document.getElementById(id);
   root.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{ S.sel=b.dataset.ev; S.confirm=null; render(); });
   root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.tab; S.confirm=null; render(); });
+  root.querySelectorAll('[data-dbev]').forEach(b=>b.onclick=()=>dbOpenFor(b.dataset.dbev, b));
   $('ef').onsubmit = async e => { e.preventDefault(); const b=$('e-go'); if(b.disabled) return;
     const d = {titre:$('e-t').value.trim().slice(0,100), date:$('e-d').value, heure:$('e-h').value, lieu:$('e-l').value.trim().slice(0,100), responsable:$('e-r').value.trim().slice(0,80), ouvert:true, at:Date.now()};
     if(d.titre.length<2 || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)){ $('e-msg').className='msg err'; $('e-msg').textContent='Titre et date obligatoires.'; return; }
@@ -1036,6 +1051,295 @@ function svBanner(){
   return h;
 }
 
+/* ---------- Débriefing PH30 : remarques → solutions → compte rendu automatique ---------- */
+const DB_DOM = ['Général', ...POSTES, 'Organisation', 'Logistique', 'Autre'];
+const DB_MAX = 120;
+const line = s => String(s || '').replace(/\s*\n+\s*/g, ' ').trim();
+const plur = (n, s, p) => n > 1 ? p : s;
+const dbItems = d => Object.entries(d?.items || {}).filter(([, v]) => v && v.rem).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.at || 0) - (b.at || 0)).map((i, k) => ({ ...i, num: k + 1 }));
+const byEch = (a, b) => (a.ech || '9999').localeCompare(b.ech || '9999') || (a.at || 0) - (b.at || 0);
+function dbStats(d){
+  const it = dbItems(d), byDom = {};
+  it.forEach(i => byDom[i.dom] = (byDom[i.dom] || 0) + 1);
+  const plan = it.filter(i => i.sol);
+  return { it, n: it.length, plan, sans: it.filter(i => !i.sol), act: plan.filter(i => i.qui), urg: it.filter(i => i.prio === 'Urgente'), byDom };
+}
+const dbAll = () => S.debriefs.flatMap(d => dbItems(d).map(i => ({ ...i, dbId: d.id, dbDate: d.date, statut: d.statut })));
+const dbPending = curId => dbAll().filter(i => i.statut === 'termine' && i.dbId !== curId && i.sol && !i.fait).sort(byEch);
+const dbDoneIn = curId => dbAll().filter(i => i.statut === 'termine' && i.fait && i.faitDans === curId);
+const dbAct = i => `${line(i.sol)}${i.qui ? ' — ' + i.qui : ' — porteur à désigner'}${i.ech ? ' (avant le ' + fdate(i.ech) + ')' : ''}`;
+const dbEvOf = (d, cr) => { if(cr?.ev) return cr.ev; const e = S.events.find(x => x.id === d.evId); return e ? { titre: e.titre, date: e.date } : null; };
+const dbForEv = evId => S.debriefs.filter(d => d.evId === evId && d.statut === 'termine').sort((a, b) => (b.cr?.at || 0) - (a.cr?.at || 0))[0];
+
+function dbSynth(d, cr){
+  const s = dbStats(d), ev = dbEvOf(d, cr);
+  const ent = Object.entries(s.byDom).sort((a, b) => b[1] - a[1]), same = ent.length > 1 && ent[0][1] === ent[ent.length - 1][1];
+  const top = ent.slice(0, same ? 5 : 3).map(([k, v]) => `${k} (${v})`);
+  let t = `Lors du débriefing PH30 du ${fdate(d.date)}${ev ? ` consacré à « ${ev.titre} »` : ''}, ${s.n} ${plur(s.n, 'remarque a été relevée', 'remarques ont été relevées')}${s.urg.length ? `, dont ${s.urg.length} ${plur(s.urg.length, 'urgente', 'urgentes')}` : ''}. `;
+  if(!s.n) return t;
+  t += !s.sans.length ? (s.n > 1 ? 'Toutes ont reçu une solution. ' : 'Elle a reçu une solution. ')
+    : !s.plan.length ? 'Aucune solution n’a encore été proposée. '
+    : `${s.plan.length} ${plur(s.plan.length, 'a reçu une solution', 'ont reçu une solution')}, ${s.sans.length} ${plur(s.sans.length, 'reste à traiter', 'restent à traiter')}. `;
+  if(s.plan.length){
+    const sp = s.plan.length - s.act.length;
+    t += s.act.length ? `${s.act.length} ${plur(s.act.length, 'action a un porteur désigné', 'actions ont un porteur désigné')}${sp ? `, ${sp} ${plur(sp, 'attend', 'attendent')} encore un porteur` : ''}. ` : 'Aucun porteur n’est encore désigné pour les actions. ';
+  }
+  return t + `${ent.length === 1 ? 'Domaine concerné' : same ? 'Domaines concernés' : 'Domaines les plus concernés'} : ${top.join(', ')}${ent.length > top.length ? '…' : ''}.`;
+}
+
+/* Modèle unique du compte rendu → rendu Markdown, texte, HTML (toujours identiques) */
+function dbModel(d, cr){
+  const s = dbStats(d), ev = dbEvOf(d, cr), B = [];
+  B.push({ t: 'h1', x: 'Compte rendu — Débriefing PH30' });
+  B.push({ t: 'meta', x: [['Date', fdate(d.date)], ev && ['Événement', `${ev.titre} (${fdate(ev.date)})`], d.participants && ['Participants', line(d.participants)], ['Rédigé par', cr?.nom || 'un responsable'], cr?.at && ['Clôturé le', fdt(cr.at)]].filter(Boolean) });
+  B.push({ t: 'h2', x: 'Synthèse' }, { t: 'p', x: dbSynth(d, cr) });
+  if(s.urg.length) B.push({ t: 'h2', x: 'Points urgents' }, { t: 'ul', x: s.urg.map(i => `R${i.num} · ${i.dom} — ${line(i.rem)} → ${i.sol ? line(i.sol) : 'solution à définir'}`) });
+  B.push({ t: 'h2', x: 'Remarques et solutions proposées' });
+  DB_DOM.forEach(dom => { const its = s.it.filter(i => i.dom === dom); if(its.length) B.push({ t: 'h3', x: `${dom} (${its.length})` }, { t: 'rs', x: its }); });
+  B.push({ t: 'h2', x: 'Plan d’action' }, s.plan.length ? { t: 'ul', x: s.plan.slice().sort(byEch).map(dbAct) } : { t: 'p', x: 'Aucune solution proposée.' });
+  if(s.sans.length) B.push({ t: 'h2', x: 'Points restant sans solution' }, { t: 'ul', x: s.sans.map(i => `R${i.num} · ${i.dom} — ${line(i.rem)}`) });
+  const re = cr?.realisees || [], ou = cr?.ouvertes || [];
+  if(re.length || ou.length){
+    B.push({ t: 'h2', x: 'Suivi des débriefings précédents' }, { t: 'p', x: `${re.length} ${plur(re.length, 'action confirmée réalisée', 'actions confirmées réalisées')} pendant ce débriefing, ${ou.length} toujours en attente.` });
+    if(re.length) B.push({ t: 'h3', x: 'Réalisées' }, { t: 'ul', x: re });
+    if(ou.length) B.push({ t: 'h3', x: 'Toujours en attente' }, { t: 'ul', x: ou });
+  }
+  return B;
+}
+const rsExtra = i => `${i.prio && i.prio !== 'Normale' ? ' [' + i.prio + ']' : ''}`;
+function toMd(B){
+  return B.map(b => b.t === 'h1' ? `# ${b.x}` : b.t === 'h2' ? `\n## ${b.x}` : b.t === 'h3' ? `\n### ${b.x}` : b.t === 'p' ? b.x
+    : b.t === 'meta' ? b.x.map(([k, v]) => `- **${k}** : ${v}`).join('\n')
+    : b.t === 'ul' ? b.x.map(x => `- ${x}`).join('\n')
+    : b.t === 'rs' ? b.x.map(i => `${i.num}. **Remarque**${rsExtra(i)} : ${line(i.rem)}\n   - **Solution proposée** : ${i.sol ? line(i.sol) : '_à définir_'}${i.qui ? `\n   - **Porteur** : ${i.qui}` : ''}${i.ech ? `\n   - **Échéance** : ${fdate(i.ech)}` : ''}`).join('\n') : '').join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+function toTxt(B, wa){
+  return B.map(b => b.t === 'h1' ? (wa ? `*${b.x}*` : b.x) : b.t === 'h2' ? (wa ? `\n*${b.x}*` : `\n— ${b.x} —`) : b.t === 'h3' ? (wa ? `_${b.x}_` : `${b.x} :`) : b.t === 'p' ? b.x
+    : b.t === 'meta' ? b.x.map(([k, v]) => `${k} : ${v}`).join('\n')
+    : b.t === 'ul' ? b.x.map(x => `• ${x}`).join('\n')
+    : b.t === 'rs' ? b.x.map(i => `${i.num}. ${line(i.rem)}${rsExtra(i)}\n   → Solution : ${i.sol ? line(i.sol) : 'à définir'}${i.qui ? ' · ' + i.qui : ''}${i.ech ? ' · avant le ' + fdate(i.ech) : ''}`).join('\n') : '').join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function toHtml(B, off){
+  const h = (n, x) => `<h${n + off}>${esc(x)}</h${n + off}>`;
+  return B.map(b => b.t === 'h1' ? h(1, b.x) : b.t === 'h2' ? h(2, b.x) : b.t === 'h3' ? h(3, b.x) : b.t === 'p' ? `<p>${esc(b.x)}</p>`
+    : b.t === 'meta' ? `<ul class="crmeta">${b.x.map(([k, v]) => `<li><b>${esc(k)} :</b> ${esc(v)}</li>`).join('')}</ul>`
+    : b.t === 'ul' ? `<ul>${b.x.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+    : b.t === 'rs' ? `<ol class="crl">${b.x.map(i => `<li value="${i.num}"><p><b>Remarque</b>${i.prio && i.prio !== 'Normale' ? ` <span class="tag ${i.prio === 'Urgente' ? 'hot' : 'warn'}">${esc(i.prio)}</span>` : ''} : ${esc(line(i.rem))}</p><p><b>Solution proposée :</b> ${i.sol ? esc(line(i.sol)) : '<em class="mute">à définir</em>'}</p>${i.qui || i.ech ? `<p class="mute">${i.qui ? 'Porteur : ' + esc(i.qui) : ''}${i.qui && i.ech ? ' · ' : ''}${i.ech ? 'Échéance : ' + esc(fdate(i.ech)) : ''}</p>` : ''}</li>`).join('')}</ol>` : '').join('');
+}
+const dbFile = d => `debriefing-ph30-${d.date || 'sans-date'}`;
+const dbHtmlDoc = d => { const B = dbModel(d, d.cr); return `<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc('Compte rendu — Débriefing PH30 — ' + fdate(d.date))}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#141414}h1,h2,h3{color:#4a2c4f;line-height:1.2}h2{margin-top:1.6em}ol li{margin:10px 0}p{margin:3px 0}.mute{color:#5f5f66}.crmeta{list-style:none;padding:0}.tag{font-size:12px;font-weight:700;border:1px solid;border-radius:99px;padding:0 6px}.hot{color:#a3243b}.warn{color:#8a5a12}</style><body>${toHtml(B, 0)}</body></html>`; };
+const dbNames = () => [...new Set([...S.dispos.map(x => x.nom).filter(Boolean), ...Object.values(S.names)])].sort((a, b) => a.localeCompare(b, 'fr'));
+
+function dbItemView(d, i, editable){
+  if(editable && S.dbEdit?.id === i.id && S.dbEdit.db === d.id){
+    const e = S.dbEdit;
+    return `<div class="item dbedit"><b>Modifier R${i.num}</b>
+      <div class="grid2"><label>Domaine<select id="b-e-dom">${opts(DB_DOM, e.dom)}</select></label><label>Priorité<select id="b-e-pr">${opts(PRIOS, e.prio)}</select></label></div>
+      <label>Remarque *<textarea id="b-e-rem" maxlength="1200" style="min-height:70px">${esc(e.rem)}</textarea></label>
+      <label>Solution proposée<textarea id="b-e-sol" maxlength="1200" style="min-height:70px">${esc(e.sol)}</textarea></label>
+      <div class="grid2"><label>Porteur de l’action<input id="b-e-qui" maxlength="80" list="b-names" value="${esc(e.qui)}"></label><label>Échéance<input id="b-e-ech" type="date" value="${esc(e.ech)}"></label></div>
+      <div id="b-e-msg" role="status"></div>
+      <div class="row"><button class="btn sm" type="button" data-besave>Enregistrer</button><button class="btn sm ghost" type="button" data-becancel>Annuler</button></div></div>`;
+  }
+  const pr = i.prio && i.prio !== 'Normale' ? `<span class="tag ${i.prio === 'Urgente' ? 'hot' : 'warn'}">${esc(i.prio)}</span>` : '';
+  return `<div class="item"><div class="row"><b class="bnum">R${i.num}</b><span class="tag">${esc(i.dom)}</span>${pr}${i.sol ? '' : '<span class="tag hot">Solution à définir</span>'}<span class="mute">${esc(fts(i.at))}</span></div>
+    <p><b>Remarque :</b> ${esc(i.rem)}</p>
+    ${i.sol ? `<p><b>Solution proposée :</b> ${esc(i.sol)}</p>` : ''}
+    ${i.qui || i.ech ? `<p class="mute">${i.qui ? 'Porteur : ' + esc(i.qui) : ''}${i.qui && i.ech ? ' · ' : ''}${i.ech ? 'Échéance : ' + esc(fdate(i.ech)) : ''}</p>` : ''}
+    ${editable ? `<div class="row"><button class="btn sm ghost" type="button" data-bedit="${esc(i.id)}">Modifier</button>${delBtn('dbi', d.id + '~' + i.id)}</div>` : ''}</div>`;
+}
+function dbActRow(i, inId){
+  const late = !i.fait && i.ech && i.ech < isoD(new Date());
+  return `<label class="chk dbact"><input type="checkbox" data-bdone="${esc(i.dbId + '~' + i.id)}" data-in="${esc(inId || '')}"${i.fait ? ' checked' : ''}><span>${esc(line(i.sol))}${i.qui ? ` — <b>${esc(i.qui)}</b>` : ' — <em>porteur à désigner</em>'}${i.ech ? ` · avant le ${esc(fdate(i.ech))}` : ''}${late ? ' <span class="tag hot">En retard</span>' : ''}<br><small class="mute">R${i.num} · ${esc(i.dom)} · débriefing du ${esc(fdate(i.dbDate))}${i.fait && i.faitAt ? ' · réalisée le ' + esc(fdt(i.faitAt)) : ''}</small></span></label>`;
+}
+
+function renderDebrief(){
+  document.getElementById('h').textContent = 'Débriefing PH30';
+  document.getElementById('sub').textContent = 'Chaque remarque avec sa solution proposée, puis un compte rendu généré automatiquement à la fin.';
+  if(!S.loaded) return root.innerHTML = SKEL;
+  if(!S.admin) return root.innerHTML = nav('debriefing') + `<div class="panel empty"><h2>Réservé aux responsables</h2><p>Les synthèses des débriefings sont publiées dans les <a href="#annonces">annonces</a>.</p></div>`;
+  const today = isoD(new Date());
+  const r = route(), list = S.debriefs;
+  const sel = list.find(x => x.id === r.ev) || list.find(x => x.statut !== 'termine') || list[0];
+  const pastEv = S.events.filter(e => (e.date || '') <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const N = S.dbNew || (S.dbNew = { date: today, ev: pastEv?.id || '', part: '' });
+  const evOpts = sel0 => `<option value="">Aucun</option>${S.events.map(e => `<option value="${esc(e.id)}"${e.id === sel0 ? ' selected' : ''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}`;
+  const side = `<aside class="stackf">
+    <form class="panel stackf" id="bnf" novalidate><h3>Nouveau débriefing</h3>
+      <label>Date *<input id="b-nd" type="date" value="${esc(N.date)}"></label>
+      <label>Événement concerné<select id="b-nev">${evOpts(N.ev)}</select></label>
+      <label>Participants<input id="b-np" maxlength="300" value="${esc(N.part)}" placeholder="Noms des présents"></label>
+      <div id="b-nmsg" role="status"></div><button class="btn" id="b-ngo">Démarrer le débriefing</button></form>
+    <div class="panel"><h3>Débriefings (${list.length})</h3>${list.length ? `<ul class="evlist">${list.map(x => { const ev = dbEvOf(x, x.cr), n = dbItems(x).length; return `<li><button data-bsel="${esc(x.id)}" aria-current="${sel && x.id === sel.id}"><b>${esc(fdate(x.date))}</b><small>${ev ? esc(ev.titre) + ' · ' : ''}${n} ${plur(n, 'remarque', 'remarques')}</small><small>${x.statut === 'termine' ? '<span class="tag ok">Terminé</span>' : '<span class="tag warn">En cours</span>'}</small></button></li>`; }).join('')}</ul>` : '<p class="mute">Aucun débriefing pour l’instant.</p>'}</div>
+  </aside>`;
+  let main;
+  if(!sel) main = `<div class="panel empty"><h2>Aucun débriefing</h2><p>1. Démarrez un débriefing à gauche.<br>2. Notez chaque remarque avec la solution proposée.<br>3. Cliquez sur « Terminer » : le compte rendu est généré automatiquement.</p></div>`;
+  else {
+    const s = dbStats(sel), ev = dbEvOf(sel, sel.cr), done = sel.statut === 'termine';
+    const head = `<div class="sheet-head"><div class="row" style="justify-content:space-between"><div><h2>Débriefing PH30</h2>
+      <p class="mute" style="margin:.3em 0 0">${esc(fdate(sel.date))}${ev ? ' · ' + esc(ev.titre) : ''}${sel.participants ? ' · ' + esc(line(sel.participants)) : ''}</p></div>
+      <span class="tag" style="background:transparent;color:#fff">${done ? 'Terminé le ' + esc(fdt(sel.cr?.at)) : 'En cours'}</span></div>
+      <div class="kpis"><div class="kpi"><b>${s.n}</b><span>${plur(s.n, 'remarque', 'remarques')}</span></div><div class="kpi"><b>${s.plan.length}</b><span>${plur(s.plan.length, 'solution', 'solutions')}</span></div><div class="kpi"><b>${s.sans.length}</b><span>sans solution</span></div><div class="kpi"><b>${s.urg.length}</b><span>${plur(s.urg.length, 'urgente', 'urgentes')}</span></div></div></div>`;
+    if(!done){
+      const F = S.dbF || (S.dbF = { dom: 'Général', prio: 'Normale', rem: '', sol: '', qui: '', ech: '' });
+      const I = S.dbInfo?.id === sel.id ? S.dbInfo : null;
+      const pend = dbPending(sel.id), doneHere = dbDoneIn(sel.id), suivi = [...doneHere, ...pend];
+      main = `<article class="sheet">${head}<div class="pane">
+        ${sel.cr ? '<div class="msg ok">Débriefing rouvert : le compte rendu sera régénéré quand vous cliquerez sur « Terminer ».</div>' : ''}
+        ${I ? `<div class="panel stackf"><h3>Informations</h3><div class="grid2"><label>Date *<input id="b-i-d" type="date" value="${esc(I.date)}"></label><label>Événement concerné<select id="b-i-ev">${evOpts(I.ev)}</select></label></div>
+          <label>Participants<input id="b-i-p" maxlength="300" value="${esc(I.part)}"></label><div id="b-i-msg" role="status"></div>
+          <div class="row"><button class="btn sm" type="button" data-bisave>Enregistrer</button><button class="btn sm ghost" type="button" data-bicancel>Annuler</button></div></div>`
+          : `<div class="row"><button class="btn sm ghost" type="button" data-binfo>Modifier date, événement, participants</button></div>`}
+        ${suivi.length ? `<details class="panel"${s.n ? '' : ' open'}><summary><b>Actions en suivi des débriefings précédents (${pend.length} en attente)</b></summary><p class="mute" style="margin:.5em 0">Cochez celles qui ont été réalisées : elles figureront dans le compte rendu.</p><div class="stackf">${suivi.slice(0, 30).map(i => dbActRow(i, sel.id)).join('')}</div>${suivi.length > 30 ? `<p class="mute">… et ${suivi.length - 30} autres.</p>` : ''}</details>` : ''}
+        <form class="panel stackf" id="bf" novalidate><h3>Nouvelle remarque</h3>
+          <div class="grid2"><label>Domaine<select id="b-dom">${opts(DB_DOM, F.dom)}</select></label><label>Priorité<select id="b-pr">${opts(PRIOS, F.prio)}</select></label></div>
+          <label>Remarque *<textarea id="b-rem" maxlength="1200" style="min-height:76px" placeholder="Ex. Le micro du pupitre a sifflé pendant la prédication">${esc(F.rem)}</textarea></label>
+          <label>Solution proposée<textarea id="b-sol" maxlength="1200" style="min-height:76px" placeholder="Ex. Faire un test de retour son 30 min avant le culte">${esc(F.sol)}</textarea></label>
+          <div class="grid2"><label>Porteur de l’action<input id="b-qui" maxlength="80" list="b-names" value="${esc(F.qui)}" placeholder="Qui s’en charge ?"></label><label>Échéance<input id="b-ech" type="date" value="${esc(F.ech)}"></label></div>
+          <div id="b-msg" role="status"></div>
+          <div class="row"><button class="btn" id="b-go">Ajouter la remarque</button><span class="mute">Ctrl + Entrée pour ajouter</span></div></form>
+        <datalist id="b-names">${dbNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+        <h3>Remarques notées (${s.n})</h3>
+        ${s.n ? s.it.slice().reverse().map(i => dbItemView(sel, i, true)).join('') : '<p class="empty">Aucune remarque pour l’instant. Notez la première ci-dessus.</p>'}
+        <div class="panel stackf"><h3>Fin du débriefing</h3>
+          <p class="mute" style="margin:0">Le compte rendu est généré automatiquement à partir de toutes les remarques et solutions notées${suivi.length ? ', avec le suivi des actions précédentes' : ''}.</p>
+          ${S.dbFin === sel.id ? `<div class="msg err">${s.sans.length} ${plur(s.sans.length, 'remarque n’a', 'remarques n’ont')} pas encore de solution : ${plur(s.sans.length, 'elle apparaîtra', 'elles apparaîtront')} « à définir » dans le compte rendu.</div>
+            <div class="row"><button class="btn" type="button" data-bfinok>Terminer quand même</button><button class="btn ghost" type="button" data-bfinno>Compléter d’abord</button></div>`
+          : `<div class="row"><button class="btn" type="button" data-bfin${s.n ? '' : ' disabled'}>Terminer et générer le compte rendu</button>${s.n ? '' : '<span class="mute">Ajoutez au moins une remarque.</span>'}</div>`}
+          <div id="b-fmsg" role="status"></div>
+          <div class="row">${delBtn('dbf', sel.id)}</div></div>
+      </div></article>`;
+    } else {
+      const B = dbModel(sel, sel.cr), plan = s.plan.slice().sort(byEch).map(i => ({ ...i, dbId: sel.id, dbDate: sel.date }));
+      const faits = plan.filter(i => i.fait).length;
+      main = `<article class="sheet">${head}<div class="pane">
+        <div class="row"><button class="btn" type="button" data-bx="cp">Copier le texte</button><button class="btn ghost" type="button" data-bx="md">Télécharger (.md)</button><button class="btn ghost" type="button" data-bx="html">Télécharger (.html imprimable)</button><button class="btn ghost" type="button" data-bx="csv">Plan d’action (.csv)</button>${extLink(wa(dbWa(sel)), 'Partager sur WhatsApp', 'btn ghost')}</div>
+        <div class="row"><button class="btn ghost" type="button" data-bx="pub">${sel.cr?.publieAt ? 'Mettre à jour l’annonce' : 'Publier la synthèse dans les annonces'}</button><span class="mute">${sel.cr?.publieAt ? 'Publiée le ' + esc(fdt(sel.cr.publieAt)) + '. ' : ''}Synthèse et plan d’action visibles par tous les membres ; le détail des remarques reste réservé aux responsables.</span></div>
+        <div id="b-xmsg" class="mute" role="status"></div>
+        <div class="rep cr stackf">${toHtml(B, 1)}</div>
+        ${plan.length ? `<div class="panel stackf"><h3>Suivi du plan d’action (${faits}/${plan.length} ${plur(faits, 'réalisée', 'réalisées')})</h3>${plan.map(i => dbActRow(i, '')).join('')}</div>` : ''}
+        <div class="row"><button class="btn ghost" type="button" data-breopen>Rouvrir pour modifier</button>${delBtn('dbf', sel.id)}</div>
+      </div></article>`;
+    }
+  }
+  root.innerHTML = nav('debriefing') + `<div class="app dbapp">${side}<section>${main}</section></div>`;
+  bindDebrief(sel);
+}
+function dbWa(d){
+  const t = toTxt(dbModel(d, d.cr).filter(b => b.t !== 'rs' && !(b.t === 'h3' && b.x !== 'Réalisées' && b.x !== 'Toujours en attente') && b.x !== 'Remarques et solutions proposées'), true);
+  return t.length > 1800 ? t.slice(0, 1780) + '\n…' : t;
+}
+function dbAnnonce(d){
+  const s = dbStats(d), L = [dbSynth(d, d.cr)];
+  if(s.plan.length) L.push('', 'Plan d’action :', ...s.plan.slice().sort(byEch).map(i => '• ' + dbAct(i)));
+  if(s.sans.length) L.push('', `${s.sans.length} ${plur(s.sans.length, 'point reste', 'points restent')} à traiter.`);
+  const t = L.join('\n');
+  return t.length > 2000 ? t.slice(0, 1940) + '\n… (suite auprès des responsables)' : t;
+}
+function bindDebrief(sel){
+  const $ = id => document.getElementById(id), q = x => root.querySelectorAll(x);
+  const msg = (id, t, ok) => { const m = $(id); if(m){ m.className = ok ? 'msg ok' : 'msg err'; m.textContent = t; } };
+  const ref = id => S.db.doc('debriefs/' + id);
+  q('[data-bsel]').forEach(b => b.onclick = () => { S.dbEdit = null; S.dbFin = null; S.dbInfo = null; S.confirm = null; location.hash = 'debriefing-' + b.dataset.bsel; });
+  const N = S.dbNew;
+  $('b-nd').oninput = e => N.date = e.target.value; $('b-nev').onchange = e => N.ev = e.target.value; $('b-np').oninput = e => N.part = e.target.value;
+  $('bnf').onsubmit = async e => { e.preventDefault(); const b = $('b-ngo'); if(b.disabled) return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(N.date)) return msg('b-nmsg', 'Indiquez la date du débriefing.');
+    const dup = N.ev && S.debriefs.find(x => x.evId === N.ev && x.statut !== 'termine');
+    if(dup){ location.hash = 'debriefing-' + dup.id; return; }
+    b.disabled = true; const id = nid('db');
+    try{ await ref(id).set({ titre: 'Débriefing PH30', date: N.date, evId: N.ev || '', participants: N.part.trim().slice(0, 300), statut: 'en_cours', items: {}, creeAt: Date.now(), creePar: S.uid, historique: [] });
+      S.dbNew = null; S.dbF = null; location.hash = 'debriefing-' + id; }
+    catch(x){ msg('b-nmsg', x?.code === 'quota_exceeded' ? 'Stockage plein.' : 'Création impossible. Réessayez.'); b.disabled = false; } };
+  q('[data-bdone]').forEach(c => c.onchange = async () => { const [dbId, iid] = c.dataset.bdone.split('~'), v = c.checked; c.disabled = true;
+    try{ await ref(dbId).update({ items: { [iid]: { fait: v, faitAt: v ? Date.now() : null, faitPar: v ? S.uid : null, faitDans: v ? (c.dataset.in || null) : null } } }); }
+    catch(x){ c.checked = !v; c.disabled = false; } });
+  q('[data-del]').forEach(b => b.onclick = () => { S.confirm = b.dataset.del; render(); });
+  q('[data-delno]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  q('[data-delok]').forEach(b => b.onclick = async () => { b.disabled = true; const [k, ...rest] = b.dataset.delok.split(':'), v = rest.join(':'); S.confirm = null;
+    try{
+      if(k === 'dbf'){ await ref(v).delete(); location.hash = 'debriefing'; }
+      if(k === 'dbi'){ const [dbId, iid] = v.split('~'); await ref(dbId).update({ items: { [iid]: null } }); }
+    }catch(x){} render(); });
+  if(!sel) return;
+  const d = sel;
+  if(d.statut === 'termine'){
+    const xm = t => { const m = $('b-xmsg'); if(m) m.textContent = t; };
+    q('[data-bx]').forEach(b => b.onclick = async () => { const k = b.dataset.bx, B = dbModel(d, d.cr);
+      if(k === 'cp'){ try{ await navigator.clipboard.writeText(toTxt(B, false)); xm('Copié.'); }catch(e){ xm('Copie impossible : utilisez le téléchargement.'); } }
+      if(k === 'md') saveFile(dbFile(d) + '.md', toMd(B), $('b-xmsg'));
+      if(k === 'html') saveFile(dbFile(d) + '.html', dbHtmlDoc(d), $('b-xmsg'));
+      if(k === 'csv') saveFile(dbFile(d) + '-plan-action.csv', csv([['N°', 'Domaine', 'Priorité', 'Remarque', 'Solution proposée', 'Porteur', 'Échéance', 'Réalisée'], ...dbStats(d).it.map(i => [i.num, i.dom, i.prio, line(i.rem), line(i.sol) || 'À définir', i.qui || '', i.ech || '', i.fait ? 'Oui' : 'Non'])]), $('b-xmsg'));
+      if(k === 'pub'){ b.disabled = true; const aid = 'cr' + d.id, now = Date.now();
+        try{
+          await S.db.doc('annonces/' + aid).set({ titre: ('Compte rendu — Débriefing PH30 du ' + fdate(d.date)).slice(0, 100), texte: dbAnnonce(d), epingle: false, at: now, par: S.uid, source: 'debriefing' });
+          await ref(d.id).update({ cr: { publieAt: now } });
+          const lr = S.db.doc('lus/' + S.uid), patch = { ids: { [aid]: now } };
+          try{ (await lr.get()).exists ? await lr.update(patch) : await lr.set(patch); }catch(e){}
+          xm('Synthèse publiée dans les annonces.');
+        }catch(e){ xm('Publication impossible. Réessayez.'); b.disabled = false; } }
+    });
+    q('[data-breopen]').forEach(b => b.onclick = async () => { b.disabled = true;
+      try{ await ref(d.id).update({ statut: 'en_cours', historique: [...(d.historique || []), { type: 'rouvert', at: Date.now(), by: S.uid }].slice(-30) }); }catch(e){ b.disabled = false; } });
+    return;
+  }
+  /* Débriefing en cours */
+  const F = S.dbF;
+  const bindF = (id, k, ev = 'oninput') => { const el = $(id); if(el) el[ev] = () => F[k] = el.value; };
+  bindF('b-dom', 'dom', 'onchange'); bindF('b-pr', 'prio', 'onchange'); bindF('b-rem', 'rem'); bindF('b-sol', 'sol'); bindF('b-qui', 'qui'); bindF('b-ech', 'ech');
+  ['b-rem', 'b-sol'].forEach(id => $(id).onkeydown = e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); $('bf').requestSubmit(); } });
+  $('bf').onsubmit = async e => { e.preventDefault(); const b = $('b-go'); if(b.disabled) return;
+    const it = { dom: DB_DOM.includes(F.dom) ? F.dom : 'Général', prio: PRIOS.includes(F.prio) ? F.prio : 'Normale', rem: F.rem.trim().slice(0, 1200), sol: F.sol.trim().slice(0, 1200), qui: F.qui.trim().slice(0, 80), ech: /^\d{4}-\d{2}-\d{2}$/.test(F.ech) ? F.ech : '', at: Date.now(), by: S.uid };
+    if(it.rem.length < 3) return msg('b-msg', 'Décrivez la remarque (3 caractères minimum).');
+    if(dbItems(d).length >= DB_MAX) return msg('b-msg', `${DB_MAX} remarques maximum par débriefing.`);
+    b.disabled = true; const iid = nid('i');
+    try{
+      await ref(d.id).update({ items: { [iid]: it } });
+      d.items = { ...(d.items || {}), [iid]: it };
+      Object.assign(F, { rem: '', sol: '', qui: '', ech: '', prio: 'Normale' });
+      document.activeElement?.blur(); render(); setTimeout(() => $('b-rem')?.focus(), 0);
+    }catch(x){ msg('b-msg', x?.code === 'quota_exceeded' ? 'Stockage plein.' : 'Ajout impossible. Réessayez.'); b.disabled = false; } };
+  q('[data-bedit]').forEach(b => b.onclick = () => { const i = dbItems(d).find(x => x.id === b.dataset.bedit); if(!i) return;
+    S.dbEdit = { db: d.id, id: i.id, dom: i.dom, prio: i.prio || 'Normale', rem: i.rem, sol: i.sol || '', qui: i.qui || '', ech: i.ech || '' }; S.confirm = null; render(); setTimeout(() => $('b-e-sol')?.focus(), 0); });
+  if(S.dbEdit){
+    const E = S.dbEdit, bindE = (id, k, ev = 'oninput') => { const el = $(id); if(el) el[ev] = () => E[k] = el.value; };
+    bindE('b-e-dom', 'dom', 'onchange'); bindE('b-e-pr', 'prio', 'onchange'); bindE('b-e-rem', 'rem'); bindE('b-e-sol', 'sol'); bindE('b-e-qui', 'qui'); bindE('b-e-ech', 'ech');
+    q('[data-becancel]').forEach(b => b.onclick = () => { S.dbEdit = null; render(); });
+    q('[data-besave]').forEach(b => b.onclick = async () => {
+      const patch = { dom: DB_DOM.includes(E.dom) ? E.dom : 'Général', prio: PRIOS.includes(E.prio) ? E.prio : 'Normale', rem: E.rem.trim().slice(0, 1200), sol: E.sol.trim().slice(0, 1200), qui: E.qui.trim().slice(0, 80), ech: /^\d{4}-\d{2}-\d{2}$/.test(E.ech) ? E.ech : '', maj: Date.now() };
+      if(patch.rem.length < 3) return msg('b-e-msg', 'La remarque est obligatoire.');
+      b.disabled = true;
+      try{ await ref(d.id).update({ items: { [E.id]: patch } }); S.dbEdit = null; render(); }catch(x){ msg('b-e-msg', 'Enregistrement impossible. Réessayez.'); b.disabled = false; } });
+  }
+  q('[data-binfo]').forEach(b => b.onclick = () => { S.dbInfo = { id: d.id, date: d.date, ev: d.evId || '', part: d.participants || '' }; render(); });
+  if(S.dbInfo && $('b-i-d')){
+    const I = S.dbInfo;
+    $('b-i-d').oninput = e => I.date = e.target.value; $('b-i-ev').onchange = e => I.ev = e.target.value; $('b-i-p').oninput = e => I.part = e.target.value;
+    q('[data-bicancel]').forEach(b => b.onclick = () => { S.dbInfo = null; render(); });
+    q('[data-bisave]').forEach(b => b.onclick = async () => {
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(I.date)) return msg('b-i-msg', 'Date invalide.');
+      b.disabled = true;
+      try{ await ref(d.id).update({ date: I.date, evId: I.ev || '', participants: I.part.trim().slice(0, 300) }); S.dbInfo = null; render(); }catch(x){ msg('b-i-msg', 'Enregistrement impossible. Réessayez.'); b.disabled = false; } });
+  }
+  const finish = async b => { b.disabled = true;
+    const now = Date.now(), ev = S.events.find(e => e.id === d.evId);
+    const cr = { at: now, by: S.uid, nom: S.names[S.uid] || 'un responsable', ev: ev ? { titre: ev.titre, date: ev.date } : null,
+      realisees: dbDoneIn(d.id).slice(0, 40).map(i => dbAct(i) + ' · débriefing du ' + fdate(i.dbDate)),
+      ouvertes: dbPending(d.id).slice(0, 40).map(i => dbAct(i) + ' · débriefing du ' + fdate(i.dbDate)), publieAt: null };
+    try{ await ref(d.id).update({ statut: 'termine', cr, historique: [...(d.historique || []), { type: 'termine', at: now, by: S.uid }].slice(-30) }); S.dbFin = null; S.dbEdit = null; S.dbInfo = null; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch(x){ msg('b-fmsg', 'Clôture impossible. Réessayez.'); b.disabled = false; } };
+  q('[data-bfin]').forEach(b => b.onclick = () => { if(dbStats(d).sans.length){ S.dbFin = d.id; render(); } else finish(b); });
+  q('[data-bfinno]').forEach(b => b.onclick = () => { S.dbFin = null; render(); setTimeout(() => root.querySelector('.tag.hot')?.scrollIntoView({ block: 'center' }), 0); });
+  q('[data-bfinok]').forEach(b => b.onclick = () => finish(b));
+}
+async function dbOpenFor(evId, btn){
+  const ex = S.debriefs.find(x => x.evId === evId && x.statut !== 'termine') || S.debriefs.find(x => x.evId === evId);
+  if(ex){ location.hash = 'debriefing-' + ex.id; return; }
+  btn.disabled = true; const id = nid('db');
+  try{ await S.db.doc('debriefs/' + id).set({ titre: 'Débriefing PH30', date: isoD(new Date()), evId, participants: '', statut: 'en_cours', items: {}, creeAt: Date.now(), creePar: S.uid, historique: [] }); S.dbF = null; location.hash = 'debriefing-' + id; }
+  catch(e){ btn.disabled = false; }
+}
+
 /* ---------- Calendrier ---------- */
 function renderCal(){
   document.getElementById('h').textContent = 'Calendrier';
@@ -1159,12 +1463,12 @@ function render(){
   try { _render(); } catch(err){ root.innerHTML = `<div class="msg err" role="alert">Erreur d'affichage : ${esc(err?.message||String(err))}. Rechargez la page.</div>`; }
 }
 function _render(){
-  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-|h-|a-)/.test(a.id||'');
+  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-|h-|a-|b-)/.test(a.id||'');
   if(keep) return;
   const v = route().view;
   document.body.classList.toggle('stage', v === 'live');
   if(v !== 'chants') metroStop();
-  if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
+  if(v === 'debriefing') renderDebrief(); else if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
   if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'candidature' || (v === 'recrutement' && !S.admin)) renderCand(); else if(v === 'recrutement') renderRecrut(); else if(v === 'formulaire') renderForm(); else if(v === 'services' || !S.admin) renderServices(); else renderAdmin();
   root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => openProj(b.dataset.proj));
   if(S.slow) root.insertAdjacentHTML('afterbegin', `<div class="msg err" role="status">Connexion lente : synchronisation en cours, les données affichées peuvent être incomplètes.</div>`);
