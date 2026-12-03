@@ -115,6 +115,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px}
 .cnt div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surf)}
 .cnt b{display:block;font:700 24px/1 Sora,sans-serif}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:st}
+.steps>li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);counter-increment:st}
+.steps>li::before{content:counter(st);font:700 22px/44px Sora,sans-serif;width:44px;height:44px;text-align:center;border-radius:50%;background:var(--pri);color:var(--pri-ink)}
+.steps b{display:block;font-size:17px}
+.steps p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pedit{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pedit textarea{min-height:80px}
 @media(max-width:600px){.slot,.slot.team{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:0 6px}}
 </style>
 
@@ -150,9 +157,9 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null };
+const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null };
 
-function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
+function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
 const nm = id => S.names[id] || (id===S.uid ? 'vous' : 'un membre');
 function refreshNames(){
   if(!S.user) return;
@@ -163,7 +170,7 @@ function refreshNames(){
   S.user.profiles(todo).then(ps => { let ch=false; todo.forEach(i => { if(ps[i]?.name){ S.names[i]=ps[i].name; ch=true; } }); if(ch) render(); });
 }
 function nav(active){
-  const L = S.admin ? [['','Événements'],['dispos','Disponibilités'],['recrutement','Recrutement'],['formulaire','Aperçu remarques'],['checklist','Aperçu checklist']] : [['formulaire','Remarques'],['checklist','Checklist'],['dispos','Disponibilités']];
+  const L = S.admin ? [['','Événements'],['dispos','Disponibilités'],['recrutement','Recrutement'],['procedures','Procédures'],['formulaire','Aperçu remarques'],['checklist','Aperçu checklist']] : [['formulaire','Remarques'],['checklist','Checklist'],['dispos','Disponibilités'],['procedures','Procédures']];
   return `<nav class="nav">${L.map(([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
 }
 
@@ -183,6 +190,7 @@ async function boot(){
   db.collection('dispos').onSnapshot(s => { S.dispos = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'')); render(); }, ()=>{});
   if(S.uid) db.doc('candidatures/'+S.uid).onSnapshot(s => { S.myCand = s.exists ? s.data() : null; render(); }, ()=>{});
   if(S.admin) db.collection('candidatures').onSnapshot(s => { S.cands = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)); render(); }, ()=>{});
+  db.collection('procedures').onSnapshot(s => { S.procs = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'','fr')); render(); }, ()=>{});
   db.collection('checks').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.checks = m; render(); }, ()=>{});
   if(S.uid) db.doc('remarques/'+S.uid).onSnapshot(s => { S.mine = (s.exists && s.data().items) || []; render(); }, ()=>{});
   if(S.admin){
@@ -585,12 +593,79 @@ function renderRecrut(){
   q('[data-delok]').forEach(b => b.onclick = async () => { b.disabled = true; const id = b.dataset.delok.split(':').slice(1).join(':'); S.confirm = null;
     try{ await S.db.doc('candidatures/'+id).delete(); await S.db.doc('suivi/cand~'+id).delete(); }catch(e){} render(); });
 }
+/* ---------- Procédures ---------- */
+function renderProcs(){
+  document.getElementById('h').textContent = 'Procédures';
+  document.getElementById('sub').textContent = 'La marche à suivre de chaque département, étape par étape.';
+  if(!S.loaded) return root.innerHTML = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
+  const r = route(), sel = S.procs.find(x => x.id===r.ev) || S.procs[0];
+  const side = `<aside class="stackf">
+    ${S.admin ? `<form class="panel stackf" id="pf" novalidate><h3>Nouveau département</h3><label>Nom *<input id="p-new" maxlength="60" placeholder="Accueil, Technique, Sécurité…"></label><div id="p-nmsg" role="status"></div><button class="btn">Créer</button></form>` : ''}
+    <div class="panel"><h3>Départements (${S.procs.length})</h3>${S.procs.length ? `<ul class="evlist">${S.procs.map(x => `<li><button data-pd="${esc(x.id)}" aria-current="${sel && x.id===sel.id}"><b>${esc(x.nom)}</b><small>${(x.etapes||[]).length} étape(s)${x.maj?' · mis à jour le '+esc(fdt(x.maj)):''}</small></button></li>`).join('')}</ul>` : '<p class="mute">Aucun département.</p>'}</div></aside>`;
+  let main;
+  if(!sel) main = `<div class="panel empty"><h2>Aucune procédure</h2><p>${S.admin ? 'Créez un département à gauche, puis rédigez sa procédure étape par étape.' : 'Le responsable n’a pas encore publié de procédure.'}</p></div>`;
+  else if(S.admin && S.pDraft && S.pDraft.id===sel.id){
+    const d = S.pDraft;
+    main = `<article class="sheet"><div class="pane">
+      <label>Nom du département *<input id="p-nom" maxlength="60" value="${esc(d.nom)}"></label>
+      <label>Rôle du département (facultatif)<textarea id="p-desc" maxlength="600" style="min-height:70px">${esc(d.description)}</textarea></label>
+      <h3>Étapes</h3>
+      ${d.etapes.map((e,i) => `<div class="pedit"><div class="row" style="justify-content:space-between"><b>Étape ${i+1}</b><div class="row" style="gap:4px"><button class="btn sm ghost" data-pmv="${i}:-1" aria-label="Monter" ${i?'':'disabled'}>↑</button><button class="btn sm ghost" data-pmv="${i}:1" aria-label="Descendre" ${i<d.etapes.length-1?'':'disabled'}>↓</button><button class="btn sm del" data-pdel="${i}" aria-label="Supprimer l’étape">✕</button></div></div>
+        <input id="p-t-${i}" data-pt="${i}" maxlength="120" value="${esc(e.titre)}" placeholder="Titre de l’étape (ex. Ouvrir la salle à 8 h 30)" aria-label="Titre de l’étape ${i+1}">
+        <textarea id="p-x-${i}" data-px="${i}" maxlength="1000" placeholder="Détails : qui, quand, comment, points d’attention" aria-label="Détails de l’étape ${i+1}">${esc(e.detail)}</textarea></div>`).join('') || '<p class="mute">Aucune étape.</p>'}
+      <div><button class="btn ghost" data-padd>+ Ajouter une étape</button></div>
+      <div id="p-msg" role="status"></div>
+      <div class="row"><button class="btn" data-psave>Enregistrer la procédure</button><button class="btn ghost" data-pcancel>Annuler</button></div>
+    </div></article>`;
+  } else {
+    main = `<article class="sheet"><div class="sheet-head"><div class="row" style="justify-content:space-between"><h2>${esc(sel.nom)}</h2>${S.admin ? `<button class="btn sm" data-pedit style="background:#fff;color:var(--band);border-color:#fff">Modifier</button>` : ''}</div>
+      ${sel.description ? `<p style="margin:.5em 0 0;white-space:pre-wrap">${esc(sel.description)}</p>` : ''}<p class="mute" style="margin:.4em 0 0">${(sel.etapes||[]).length} étape(s)${sel.maj ? ' · mis à jour le '+esc(fdt(sel.maj)) : ''}</p></div>
+      <div class="pane">${(sel.etapes||[]).length ? `<ol class="steps">${sel.etapes.map(e => `<li><div><b>${esc(e.titre)}</b>${e.detail ? `<p>${esc(e.detail)}</p>` : ''}</div></li>`).join('')}</ol>` : `<p class="empty">${S.admin ? 'Cliquez sur « Modifier » pour ajouter les étapes.' : 'Procédure en cours de rédaction.'}</p>`}
+      ${S.admin ? `<div class="row">${delBtn('proc', sel.id)}</div>` : ''}</div></article>`;
+  }
+  root.innerHTML = nav('procedures') + `<div class="app">${side}<section>${main}</section></div>`;
+  const $ = id => document.getElementById(id), q = x => root.querySelectorAll(x);
+  const err = (id, t) => { const m = $(id); if(m){ m.className = 'msg err'; m.textContent = t; } };
+  q('[data-pd]').forEach(b => b.onclick = () => { S.pDraft = null; S.confirm = null; location.hash = 'procedures-' + b.dataset.pd; });
+  if(!S.admin) return;
+  $('pf').onsubmit = async e => { e.preventDefault(); const nom = $('p-new').value.trim().slice(0,60);
+    if(nom.length < 2) return err('p-nmsg', 'Indiquez le nom du département.');
+    if(S.procs.some(x => x.nom.toLowerCase()===nom.toLowerCase())) return err('p-nmsg', 'Ce département existe déjà.');
+    const id = nid('pr'), btn = e.target.querySelector('button'); btn.disabled = true;
+    try{ await S.db.doc('procedures/'+id).set({nom, description:'', etapes:[], at:Date.now(), maj:Date.now()}); S.pDraft = {id, nom, description:'', etapes:[{id:nid('s'), titre:'', detail:''}]}; location.hash = 'procedures-' + id; render(); }
+    catch(x){ err('p-nmsg', 'Création impossible. Réessayez.'); btn.disabled = false; } };
+  q('[data-pedit]').forEach(b => b.onclick = () => { S.pDraft = {id:sel.id, nom:sel.nom, description:sel.description||'', etapes:(sel.etapes||[]).map(e => ({...e}))}; if(!S.pDraft.etapes.length) S.pDraft.etapes.push({id:nid('s'), titre:'', detail:''}); render(); });
+  if(S.pDraft){
+    const d = S.pDraft;
+    if($('p-nom')) $('p-nom').oninput = e => d.nom = e.target.value;
+    if($('p-desc')) $('p-desc').oninput = e => d.description = e.target.value;
+    q('[data-pt]').forEach(i => i.oninput = () => d.etapes[+i.dataset.pt].titre = i.value);
+    q('[data-px]').forEach(i => i.oninput = () => d.etapes[+i.dataset.px].detail = i.value);
+    q('[data-pmv]').forEach(b => b.onclick = () => { const [i,k] = b.dataset.pmv.split(':').map(Number); [d.etapes[i], d.etapes[i+k]] = [d.etapes[i+k], d.etapes[i]]; render(); });
+    q('[data-pdel]').forEach(b => b.onclick = () => { d.etapes.splice(+b.dataset.pdel, 1); render(); });
+    q('[data-padd]').forEach(b => b.onclick = () => { d.etapes.push({id:nid('s'), titre:'', detail:''}); render(); setTimeout(() => $('p-t-'+(d.etapes.length-1))?.focus(), 0); });
+    q('[data-pcancel]').forEach(b => b.onclick = () => { S.pDraft = null; render(); });
+    q('[data-psave]').forEach(b => b.onclick = async () => {
+      const nom = d.nom.trim().slice(0,60), etapes = d.etapes.map(e => ({id:e.id, titre:e.titre.trim().slice(0,120), detail:e.detail.trim().slice(0,1000)})).filter(e => e.titre || e.detail);
+      if(nom.length < 2) return err('p-msg', 'Le nom du département est obligatoire.');
+      if(etapes.some(e => !e.titre)) return err('p-msg', 'Chaque étape doit avoir un titre.');
+      if(etapes.length > 80) return err('p-msg', '80 étapes maximum.');
+      b.disabled = true;
+      try{ await S.db.doc('procedures/'+d.id).update({nom, description:d.description.trim().slice(0,600), etapes, maj:Date.now(), par:S.uid}); S.pDraft = null; render(); }
+      catch(x){ err('p-msg', 'Enregistrement impossible. Réessayez.'); b.disabled = false; }
+    });
+  }
+  q('[data-del]').forEach(b => b.onclick = () => { S.confirm = b.dataset.del; render(); });
+  q('[data-delno]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  q('[data-delok]').forEach(b => b.onclick = async () => { b.disabled = true; const id = b.dataset.delok.split(':').slice(1).join(':'); S.confirm = null;
+    try{ await S.db.doc('procedures/'+id).delete(); location.hash = 'procedures'; }catch(x){} render(); });
+}
 function render(){
   if(!S.db) return;
-  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-)/.test(a.id||'');
+  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-)/.test(a.id||'');
   if(keep) return;
   const v = route().view;
-  if(v === 'checklist') renderMemberCheck(); else if(v === 'dispos') renderDispos(); else if(v === 'candidature' || (v === 'recrutement' && !S.admin)) renderCand(); else if(v === 'recrutement') renderRecrut(); else if(v === 'formulaire' || !S.admin) renderForm(); else renderAdmin();
+  if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'candidature' || (v === 'recrutement' && !S.admin)) renderCand(); else if(v === 'recrutement') renderRecrut(); else if(v === 'formulaire' || !S.admin) renderForm(); else renderAdmin();
   refreshNames();
 }
 boot().catch(()=>fail("Une erreur est survenue au chargement. Rechargez la page."));
