@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Coordination des événements</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6,10 +7,10 @@
 /* VOICE work: outil de coordination d'église, sobre et chaleureux
    IDEA le cahier de régie d'un événement : fiche, notes de réunion, remarques remontées des groupes, rapport final
    PICTURE la fiche événement vivante : bande violette avec compteurs, puis onglets notes / remarques / rapport
-   COLOUR blanc, encre #1b1a22, violet liturgique #4b2a7b dominant, lilas en surface, rose #c2255c pour l'urgent
+   COLOUR sobre : noir #141414, gris, mauve foncé #4a2c4f en accent, sémantiques désaturées
    TYPE Sora 700 + Source Sans 3
    LAYOUT laptop : colonne événements 300px + fiche ; téléphone : liste puis fiche empilées ; formulaire en une colonne */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121016);--ink:light-dark(#1b1a22,#ece9f3);--mute:light-dark(#5d5868,#a9a3b6);--line:light-dark(#e4e0ec,#2d2936);--surf:light-dark(#f6f3fb,#1b1822);--pri:light-dark(#4b2a7b,#b79cf0);--pri-ink:light-dark(#ffffff,#16101f);--band:light-dark(#4b2a7b,#2a1847);--band-ink:#fff;--hot:light-dark(#c2255c,#ff7aa8);--ok:light-dark(#1f7a4d,#6fd3a0);--warn:light-dark(#a15c00,#f0b35a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111113);--ink:light-dark(#141414,#ececee);--mute:light-dark(#5f5f66,#a1a1a8);--line:light-dark(#e2e2e5,#2a2a2e);--surf:light-dark(#f4f4f5,#1a1a1d);--pri:light-dark(#4a2c4f,#b99ac0);--pri-ink:light-dark(#ffffff,#141414);--band:light-dark(#141414,#000000);--band-ink:#fff;--hot:light-dark(#a3243b,#e67a8c);--ok:light-dark(#2e6b52,#7cc4a2);--warn:light-dark(#8a5a12,#d9a55a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -43,16 +44,17 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .btn:disabled{opacity:.55;cursor:wait}
 .btn:hover:not(:disabled){filter:brightness(1.08)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.sheet{border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.sheet-head{background:var(--band);color:var(--band-ink);padding:22px}
+.sheet{border:1px solid var(--line);border-radius:14px}
+.sheet-head{background:var(--band);color:var(--band-ink);padding:22px;border-radius:13px 13px 0 0}
 .sheet-head .mute{color:#fff;opacity:.85}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-top:18px}
 .kpi{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px}
 .kpi b{display:block;font:700 28px/1 Sora,sans-serif}
 .kpi span{font-size:14px;opacity:.9}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto}
-.tabs button{font:600 16px "Source Sans 3",system-ui,sans-serif;background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px;color:var(--mute);cursor:pointer;white-space:nowrap}
-.tabs button[aria-selected=true]{color:var(--pri);border-color:var(--pri)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);padding:0 12px}
+.tabs>button,.tabs>.dd>summary{font:600 16px "Source Sans 3",system-ui,sans-serif;background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs>button[aria-selected=true],.tabs>.dd>summary.cur{color:var(--pri);border-color:var(--pri)}
+.tabs>.dd>summary{list-style:none;display:block}
 .pane{padding:20px;display:grid;gap:16px}
 .item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;background:var(--bg)}
 .item p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -91,9 +93,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .sec{display:grid;gap:6px}
 .prog{height:10px;background:var(--surf);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:4px}
 .prog i{display:block;height:100%;background:var(--ok)}
-.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.nav a{padding:8px 14px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
-.nav a[aria-current=page]{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+.nav>a,.nav>.dd>summary{padding:8px 14px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.nav>.dd>summary{list-style:none;display:block;cursor:pointer}
+.nav>a[aria-current=page],.nav>.dd>summary.cur{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
 .trow{display:grid;grid-template-columns:minmax(6em,10em) minmax(0,1fr) auto;gap:8px;align-items:center}
 @media(max-width:600px){.trow{grid-template-columns:minmax(0,1fr) auto}.trow input:first-child{grid-column:1/-1}}
 .seal{border:2px solid var(--ok);border-radius:12px;padding:16px;display:grid;gap:6px}
@@ -136,8 +139,6 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .lnk{display:inline-flex;align-items:center;text-decoration:none}
 .ogrid{display:grid;grid-template-columns:minmax(8em,11em) minmax(0,1fr) 6em;gap:8px}
 @media(max-width:600px){.ogrid{grid-template-columns:minmax(0,1fr) 6em}.ogrid>:nth-child(2){grid-column:1/-1;order:-1}}
-.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.nav a{white-space:nowrap;flex:none}
 .badge{display:inline-block;min-width:1.5em;padding:0 .4em;margin-left:6px;border-radius:99px;background:var(--hot);color:#fff;font-size:12px;line-height:1.6;text-align:center}
 .onband{background:#fff;color:var(--band);border-color:#fff}
 .chart{font-size:17px;line-height:1.3;display:grid;gap:2px}
@@ -167,7 +168,16 @@ button.cal-n:hover{background:var(--surf)}
 .dot.v-non{background:var(--hot)}
 .cal-list{display:none}
 @media(max-width:640px){.cal{display:none}.cal-list{display:grid;gap:8px}}
-body.stage{--bg:#0f0b16;--ink:#f3effa;--surf:#1a1424;--line:#2f2741;--mute:#aaa0bf;--pri:#c7aef7;--pri-ink:#16101f;background:#0f0b16;color:#f3effa}
+body.stage{--bg:#0b0b0c;--ink:#efeff1;--surf:#18181b;--line:#2a2a2e;--mute:#a1a1a8;--pri:#c9aed0;--pri-ink:#141414;background:#0b0b0c;color:#efeff1}
+.dd{position:relative}
+.dd>summary::-webkit-details-marker{display:none}
+.dd>summary::after{content:"\25BE";margin-left:6px;font-size:.8em}
+.dd[open]>summary::after{content:"\25B4"}
+.dd-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:13em;max-width:calc(100vw - 32px);background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:6px;display:grid;gap:2px}
+.dd-menu a,.dd-menu button{display:flex;align-items:center;gap:6px;width:100%;padding:9px 12px;border-radius:8px;border:0;background:none;color:var(--ink);text-decoration:none;text-align:left;font:600 15px "Source Sans 3",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.dd-menu a:hover,.dd-menu button:hover,.dd-menu a:focus-visible,.dd-menu button:focus-visible{background:var(--surf)}
+.dd-menu [aria-current=page],.dd-menu [aria-selected=true]{background:var(--surf);color:var(--pri);box-shadow:inset 3px 0 0 var(--pri)}
+.nav>.dd:last-child .dd-menu{left:auto;right:0}
 body.stage .top{display:none}
 .lv{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:860px){.lv{grid-template-columns:minmax(0,1fr)}}
@@ -234,7 +244,7 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
+const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
 try{ S.latin = localStorage.getItem('pcc-latin')==='1'; }catch(e){}
 
 function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
@@ -249,23 +259,32 @@ function refreshNames(){
 }
 function nav(active){
   const un = unread(), A = `Annonces${un ? `<span class="badge">${un}</span>` : ''}`;
-  const L = S.admin ? [['','Événements'],['services','Mes services'],['calendrier','Calendrier'],['annonces',A],['chants','Chants'],['dispos','Disponibilités'],['recrutement','Recrutement'],['procedures','Procédures'],['formulaire','Aperçu remarques'],['checklist','Aperçu checklist']]
-    : [['services','Mes services'],['annonces',A],['calendrier','Calendrier'],['chants','Chants'],['checklist','Checklist'],['dispos','Disponibilités'],['procedures','Procédures'],['formulaire','Remarques']];
-  return `<nav class="nav" aria-label="Sections">${L.map(([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
+  const G = S.admin ? [['','Événements'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['equipe','Équipe',[['dispos','Disponibilités'],['recrutement','Recrutement']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
+    : [['services','Mes services'],['planning','Planning',[['calendrier','Calendrier'],['dispos','Disponibilités']]],['culte','Culte',[['chants','Chants'],['procedures','Procédures'],['checklist','Checklist']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Remarques']]]];
+  const ln = ([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`;
+  return `<nav class="nav" aria-label="Sections">${G.map(g => g[2] ? dd('n-'+g[0], g[1], g[2].map(ln).join(''), g[2].some(i=>i[0]===active)) : ln(g)).join('')}</nav>`;
 }
+function dd(k, label, inner, cur){ return `<details class="dd" data-dd="${k}" ${S.ddOpen===k?'open':''}><summary class="${cur?'cur':''}">${label}</summary><div class="dd-menu">${inner}</div></details>`; }
+function syncDD(){ document.querySelectorAll('.dd').forEach(d => { d.open = S.ddOpen === d.dataset.dd; }); }
+document.addEventListener('click', e => {
+  const sm = e.target.closest('.dd>summary');
+  if(sm){ e.preventDefault(); const k = sm.parentElement.dataset.dd; S.ddOpen = S.ddOpen === k ? null : k; syncDD(); return; }
+  if(S.ddOpen){ S.ddOpen = null; syncDD(); }
+}, true);
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.ddOpen){ const k = S.ddOpen; S.ddOpen = null; syncDD(); document.querySelector(`[data-dd="${k}"]>summary`)?.focus(); } });
 
 async function boot(){
   const c = window.claude;
-  if(!c?.use){ return fail("Cette page doit être ouverte depuis claude.ai pour enregistrer les données."); }
+  if(!c?.use){ return fail("Cet outil fonctionne uniquement depuis claude.ai : la base de données partagée et l'identification des membres sont fournies par Claude. Une copie hébergée ailleurs (Cloudflare, Netlify…) ne peut pas enregistrer.", true); }
   const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
   if(!db){ return fail("Connectez-vous à claude.ai pour utiliser cet outil. Si vous l'êtes déjà, demandez l'accès au coordinateur."); }
   S.db = db; S.user = user;
   S.uid = user ? await user.id() : null;
   S.admin = user ? await user.canEdit() : false;
-  const t = setTimeout(()=>{ S.timedOut = true; render(); }, 10000);
-  const done = () => { clearTimeout(t); S.timedOut = false; S.loaded = true; render(); };
+  const t = setTimeout(()=>{ S.loaded = true; S.slow = true; render(); }, 8000);
+  const done = () => { clearTimeout(t); S.slow = false; S.loaded = true; render(); };
   const onErr = e => { clearTimeout(t); S.loaded = true; S.err = e?.code; render(); };
-  db.collection('evenements').onSnapshot(s => { S.events = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')); if(!s.metadata.fromCache) done(); else render(); }, onErr);
+  db.collection('evenements').onSnapshot(s => { S.events = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')); if(!s.metadata.fromCache || !S.loaded) done(); else render(); }, onErr);
   db.doc('config/checklist').onSnapshot(s => { S.tpl = (s.exists && s.data().items) || []; render(); }, ()=>{});
   db.collection('dispos').onSnapshot(s => { S.dispos = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'')); render(); }, ()=>{});
   if(S.uid) db.doc('candidatures/'+S.uid).onSnapshot(s => { S.myCand = s.exists ? s.data() : null; render(); }, ()=>{});
@@ -289,7 +308,7 @@ async function boot(){
   }
   window.addEventListener('hashchange', render);
 }
-function fail(m){ root.innerHTML = `<div class="empty"><h2>Accès indisponible</h2><p>${esc(m)}</p></div>`; }
+function fail(m, link){ root.innerHTML = `<div class="empty"><h2>Accès indisponible</h2><p>${esc(m)}</p>${link?`<p><a class="btn" href="${SHARE_URL}" rel="noopener">Ouvrir sur claude.ai</a></p>`:''}</div>`; }
 
 /* ---------- Formulaire public ---------- */
 function renderForm(){
@@ -298,7 +317,7 @@ function renderForm(){
   const pre = r.ev && open.find(e => e.id === r.ev) ? r.ev : (open.length === 1 ? open[0].id : '');
   document.getElementById('h').textContent = 'Vos remarques pour l’événement';
   document.getElementById('sub').textContent = 'Partagez ce que votre groupe a observé ou souhaite signaler. Le coordinateur reçoit chaque remarque.';
-  if(!S.loaded) return root.innerHTML = S.timedOut ? `<div class="msg err">Connexion lente : les données ne sont pas encore disponibles. Réessayez dans un instant.</div>` : `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
+  if(!S.loaded) return root.innerHTML = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
   if(!open.length) return root.innerHTML = nav('formulaire') + `<div class="empty"><h2>Aucun événement ouvert</h2><p>Le formulaire sera disponible dès que le coordinateur ouvrira un événement.</p></div>`;
   const today = new Date().toISOString().slice(0,10);
   const sentToday = S.mine.filter(m => new Date(m.at).toISOString().slice(0,10) === today).length;
@@ -362,7 +381,7 @@ function bars(obj){
 function renderAdmin(){
   document.getElementById('h').textContent = 'Coordination des événements';
   document.getElementById('sub').textContent = 'Notes de coordination, remarques des groupes et rapport complet.';
-  if(!S.loaded) return root.innerHTML = S.timedOut ? `<div class="msg err">Connexion lente : données pas encore disponibles.</div>` : `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
+  if(!S.loaded) return root.innerHTML = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
   if(S.sel && !S.events.some(e=>e.id===S.sel)) S.sel = null;
   if(!S.sel && S.events[0]) S.sel = S.events[0].id;
   const ev = S.events.find(e=>e.id===S.sel);
@@ -387,7 +406,9 @@ function sheet(ev){
   const s = stats(ev.id);
   const urg = s.rems.filter(r=>r.priorite==='Urgente' && s.st(r)!=='traitee').length;
   const pl = S.planning[ev.id]?.postes || [];
-  const tabs = [['check',`Checklist ${s.ck.valide?'✓':`(${s.ckDone}/${s.ckTotal})`}`],['ordre','Ordre du culte'],['equipe',`Équipe (${pl.reduce((a,p)=>a+p.membres.length,0)}/${pl.reduce((a,p)=>a+(+p.besoin||0),0)})`],['notes',`Notes (${s.notes.length})`],['rem',`Remarques (${s.rems.length})`],['rapport','Rapport'],['partage','Partager']];
+  const TG = [['prep','Préparation',[['check',`Checklist ${s.ck.valide?'✓':`(${s.ckDone}/${s.ckTotal})`}`],['ordre','Ordre du culte'],['equipe',`Équipe (${pl.reduce((a,p)=>a+p.membres.length,0)}/${pl.reduce((a,p)=>a+(+p.besoin||0),0)})`]]],['suivi','Suivi',[['notes',`Notes (${s.notes.length})`],['rem',`Remarques (${s.rems.length})`]]],['rapport','Rapport'],['partage','Partager']];
+  const tb = ([k,l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`;
+  const tabsHtml = TG.map(g => { if(!g[2]) return tb(g); const a = g[2].find(i=>i[0]===S.tab); return dd('t-'+g[0], a ? `${g[1]} · ${a[1]}` : g[1], g[2].map(tb).join(''), !!a); }).join('');
   return `<article class="sheet">
     <div class="sheet-head"><div class="row" style="justify-content:space-between"><div><h2>${esc(ev.titre)}</h2>
       <p class="mute" style="margin:.3em 0 0">${esc(fdate(ev.date))}${ev.heure?' · '+esc(ev.heure):''}${ev.lieu?' · '+esc(ev.lieu):''}${ev.responsable?' · Resp. '+esc(ev.responsable):''}</p></div>
@@ -395,7 +416,7 @@ function sheet(ev){
       <div class="row" style="margin-top:12px"><a class="btn sm lnk onband" href="#live-${esc(ev.id)}">Mode Live</a><button class="btn sm onband" data-proj="${esc(ev.id)}">Projection</button></div>
       <div class="kpis"><div class="kpi"><b>${s.rems.length}</b><span>remarques</span></div><div class="kpi"><b>${Object.keys(s.byGr).length}</b><span>groupes</span></div><div class="kpi"><b>${urg}</b><span>urgences ouvertes</span></div><div class="kpi"><b>${s.open}</b><span>actions à faire</span></div></div>
     </div>
-    <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div>
+    <div class="tabs" role="tablist">${tabsHtml}</div>
     <div class="pane">${S.tab==='check'?paneCheck(ev):S.tab==='ordre'?paneOrdre(ev):S.tab==='equipe'?paneEquipe(ev):S.tab==='notes'?paneNotes(ev,s):S.tab==='rem'?paneRem(s):S.tab==='rapport'?paneRep(ev,s):panePartage(ev)}</div>
   </article>`;
 }
@@ -496,7 +517,7 @@ function bindAdmin(ev){
     const s=stats(ev.id), md=reportMd(ev,s), name='rapport-'+(ev.date||'')+'-'+ev.titre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
     const dl = async (filename, data) => { const m=$('rep-msg'); try{ const d=await claude.use('downloads'); if(!d){ m.textContent='Téléchargement indisponible ici : utilisez « Copier le texte ».'; return; } await d.save({filename, data}); m.textContent='Rapport enregistré.'; }catch(e){ m.textContent = e?.code==='declined'?'Téléchargement annulé.':'Téléchargement impossible : utilisez « Copier le texte ».'; } };
     $('dl-md').onclick=()=>dl(name+'.md', md);
-    $('dl-html').onclick=()=>dl(name+'.html', `<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc('Rapport — '+ev.titre)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#1b1a22}h1,h2{color:#4b2a7b}</style><body>${root.querySelector('.rep').innerHTML.replace(/<h3/g,'<h2').replace(/<\/h3>/g,'</h2>').replace(/<p><b>/,`<h1>${esc('Rapport — '+ev.titre)}</h1><p>${esc(fdate(ev.date))}${ev.lieu?' · '+esc(ev.lieu):''}</p><p><b>`)}</body></html>`);
+    $('dl-html').onclick=()=>dl(name+'.html', `<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc('Rapport — '+ev.titre)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#141414}h1,h2{color:#4a2c4f}</style><body>${root.querySelector('.rep').innerHTML.replace(/<h3/g,'<h2').replace(/<\/h3>/g,'</h2>').replace(/<p><b>/,`<h1>${esc('Rapport — '+ev.titre)}</h1><p>${esc(fdate(ev.date))}${ev.lieu?' · '+esc(ev.lieu):''}</p><p><b>`)}</body></html>`);
     $('cp').onclick=()=>copy(md, $('rep-msg'));
   }
 }
@@ -1135,6 +1156,9 @@ document.addEventListener('keydown', e => {
 
 function render(){
   if(!S.db) return;
+  try { _render(); } catch(err){ root.innerHTML = `<div class="msg err" role="alert">Erreur d'affichage : ${esc(err?.message||String(err))}. Rechargez la page.</div>`; }
+}
+function _render(){
   const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-|h-|a-)/.test(a.id||'');
   if(keep) return;
   const v = route().view;
@@ -1143,6 +1167,7 @@ function render(){
   if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
   if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'candidature' || (v === 'recrutement' && !S.admin)) renderCand(); else if(v === 'recrutement') renderRecrut(); else if(v === 'formulaire') renderForm(); else if(v === 'services' || !S.admin) renderServices(); else renderAdmin();
   root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => openProj(b.dataset.proj));
+  if(S.slow) root.insertAdjacentHTML('afterbegin', `<div class="msg err" role="status">Connexion lente : synchronisation en cours, les données affichées peuvent être incomplètes.</div>`);
   refreshNames();
 }
 boot().catch(()=>fail("Une erreur est survenue au chargement. Rechargez la page."));
