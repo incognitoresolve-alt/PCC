@@ -31,12 +31,12 @@ h3{font-size:18px}
 .evlist b{font-weight:700}
 .evlist small,.mute{color:var(--mute);font-size:14px}
 label{display:grid;gap:4px;font-weight:600;font-size:15px}
-input,select,textarea{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:8px;padding:10px 12px;width:100%}
+input,select,textarea{font:16px/1.4 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:8px;padding:10px 12px;width:100%}
 textarea{min-height:110px;resize:vertical}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:1px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px}
 .stackf{display:grid;gap:12px}
-.btn{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);cursor:pointer;white-space:nowrap}
+.btn{font:600 16px/1 "Source Sans 3",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);cursor:pointer;white-space:nowrap}
 .btn.ghost{background:transparent;color:var(--pri)}
 .btn.sm{min-height:34px;padding:0 12px;font-size:14px}
 .btn.del{border-color:var(--hot);color:var(--hot);background:transparent}
@@ -51,7 +51,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .kpi b{display:block;font:700 28px/1 Sora,sans-serif}
 .kpi span{font-size:14px;opacity:.9}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto}
-.tabs button{font:600 16px inherit;font-family:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs button{font:600 16px "Source Sans 3",system-ui,sans-serif;background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px;color:var(--mute);cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--pri);border-color:var(--pri)}
 .pane{padding:20px;display:grid;gap:16px}
 .item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;background:var(--bg)}
@@ -103,7 +103,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .slot small{display:block;color:var(--mute);font-size:14px}
 .slot.team{grid-template-columns:minmax(10em,16em) minmax(0,1fr)}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{font:600 14px/1 inherit;font-family:inherit;border:0;background:var(--bg);color:var(--ink);padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+.seg button{font:600 14px/1 "Source Sans 3",system-ui,sans-serif;border:0;background:var(--bg);color:var(--ink);padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
 .seg .v-oui[aria-pressed=true]{background:var(--ok);color:var(--bg)}
 .seg .v-peut[aria-pressed=true]{background:var(--warn);color:var(--bg)}
@@ -136,6 +136,57 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .lnk{display:inline-flex;align-items:center;text-decoration:none}
 .ogrid{display:grid;grid-template-columns:minmax(8em,11em) minmax(0,1fr) 6em;gap:8px}
 @media(max-width:600px){.ogrid{grid-template-columns:minmax(0,1fr) 6em}.ogrid>:nth-child(2){grid-column:1/-1;order:-1}}
+.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.nav a{white-space:nowrap;flex:none}
+.badge{display:inline-block;min-width:1.5em;padding:0 .4em;margin-left:6px;border-radius:99px;background:var(--hot);color:#fff;font-size:12px;line-height:1.6;text-align:center}
+.onband{background:#fff;color:var(--band);border-color:#fff}
+.chart{font-size:17px;line-height:1.3;display:grid;gap:2px}
+.chart .cl{display:flex;flex-wrap:wrap;align-items:flex-end}
+.chart .sg{display:inline-flex;flex-direction:column}
+.chart .ch{font-weight:700;color:var(--pri);padding-right:.5em;min-height:1.3em;white-space:nowrap}
+.chart .tx{white-space:pre-wrap}
+.chart .part{font:700 15px/1.2 Sora,sans-serif;color:var(--mute);margin-top:14px}
+.chart .gap{height:12px}
+.keyc{display:inline-flex;align-items:center;gap:6px}
+.keyc b{min-width:3.4em;text-align:center;font:700 20px/1 Sora,sans-serif}
+textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;min-height:300px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cal>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:104px;padding:6px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.cal>.hd{min-height:0;font-weight:700;font-size:13px;color:var(--mute);background:var(--surf)}
+.cal>.out{background:var(--surf);color:var(--mute)}
+.cal-n{font:700 14px/1.6 "Source Sans 3",system-ui,sans-serif;align-self:flex-start;border:0;background:none;color:inherit;padding:0 6px;border-radius:99px}
+button.cal-n{cursor:pointer}
+button.cal-n:hover{background:var(--surf)}
+.cal>.today .cal-n{background:var(--pri);color:var(--pri-ink)}
+.cal-ev{display:block;width:100%;font:600 13px/1.3 "Source Sans 3",system-ui,sans-serif;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,var(--pri) 13%,transparent);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;text-align:left;cursor:pointer}
+.cal-ev.me{background:var(--pri);color:var(--pri-ink)}
+.cal-ev.sun{background:transparent;border:1px dashed var(--line);color:var(--mute);cursor:default;font-weight:400}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.dot.v-oui{background:var(--ok)}
+.dot.v-peut{background:var(--warn)}
+.dot.v-non{background:var(--hot)}
+.cal-list{display:none}
+@media(max-width:640px){.cal{display:none}.cal-list{display:grid;gap:8px}}
+body.stage{--bg:#0f0b16;--ink:#f3effa;--surf:#1a1424;--line:#2f2741;--mute:#aaa0bf;--pri:#c7aef7;--pri-ink:#16101f;background:#0f0b16;color:#f3effa}
+body.stage .top{display:none}
+.lv{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.lv{grid-template-columns:minmax(0,1fr)}}
+.lv-now{border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px);display:grid;gap:12px;background:var(--surf)}
+.lv-big{font:700 clamp(64px,13vw,168px)/1 Sora,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.lv-big.over{color:var(--hot)}
+.lv-t{font:700 clamp(26px,4vw,44px)/1.1 Sora,sans-serif;margin:0}
+.lv-bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.lv-bar i{display:block;height:100%;background:var(--ok);transition:width .9s linear}
+.lv-list li{padding-inline:8px}
+.lv-list li.cur{background:color-mix(in srgb,var(--pri) 20%,transparent);border-radius:8px}
+.lv-list li.past{opacity:.45}
+#proj{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto;cursor:pointer;user-select:none;outline:0}
+#proj .pj-main{display:grid;place-content:center;text-align:center;padding:4vh 6vw;gap:2vh;overflow:hidden}
+#proj .pj-t{font:700 clamp(28px,5.2vw,76px)/1.25 "Source Sans 3",sans-serif;white-space:pre-line;overflow-wrap:anywhere}
+#proj .pj-t.big{font-family:Sora,sans-serif;font-size:clamp(36px,7vw,110px);letter-spacing:-.02em;line-height:1.1}
+#proj .pj-s{font-size:clamp(16px,1.8vw,26px);opacity:.7;white-space:pre-line}
+#proj .pj-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px));font-size:14px;color:#aaa;background:#0b0b0b;cursor:default}
+#proj .pj-bar button{font:600 14px/1 "Source Sans 3",system-ui,sans-serif;color:#fff;background:#222;border:1px solid #444;border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer}
 @media(max-width:600px){.slot,.slot.team{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;padding:0 6px}}
 </style>
 
@@ -183,9 +234,10 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null };
+const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
+try{ S.latin = localStorage.getItem('pcc-latin')==='1'; }catch(e){}
 
-function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
+function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
 const nm = id => S.names[id] || (id===S.uid ? 'vous' : 'un membre');
 function refreshNames(){
   if(!S.user) return;
@@ -196,8 +248,10 @@ function refreshNames(){
   S.user.profiles(todo).then(ps => { let ch=false; todo.forEach(i => { if(ps[i]?.name){ S.names[i]=ps[i].name; ch=true; } }); if(ch) render(); });
 }
 function nav(active){
-  const L = S.admin ? [['','Événements'],['services','Mes services'],['dispos','Disponibilités'],['recrutement','Recrutement'],['procedures','Procédures'],['formulaire','Aperçu remarques'],['checklist','Aperçu checklist']] : [['services','Mes services'],['checklist','Checklist'],['dispos','Disponibilités'],['procedures','Procédures'],['formulaire','Remarques']];
-  return `<nav class="nav">${L.map(([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
+  const un = unread(), A = `Annonces${un ? `<span class="badge">${un}</span>` : ''}`;
+  const L = S.admin ? [['','Événements'],['services','Mes services'],['calendrier','Calendrier'],['annonces',A],['chants','Chants'],['dispos','Disponibilités'],['recrutement','Recrutement'],['procedures','Procédures'],['formulaire','Aperçu remarques'],['checklist','Aperçu checklist']]
+    : [['services','Mes services'],['annonces',A],['calendrier','Calendrier'],['chants','Chants'],['checklist','Checklist'],['dispos','Disponibilités'],['procedures','Procédures'],['formulaire','Remarques']];
+  return `<nav class="nav" aria-label="Sections">${L.map(([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
 }
 
 async function boot(){
@@ -217,6 +271,11 @@ async function boot(){
   if(S.uid) db.doc('candidatures/'+S.uid).onSnapshot(s => { S.myCand = s.exists ? s.data() : null; render(); }, ()=>{});
   if(S.admin) db.collection('candidatures').onSnapshot(s => { S.cands = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)); render(); }, ()=>{});
   const byId = s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); return m; };
+  db.collection('chants').onSnapshot(s => { S.chants = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (a.titre||'').localeCompare(b.titre||'','fr')); render(); }, ()=>{});
+  db.collection('annonces').onSnapshot(s => { S.annonces = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.epingle?1:0)-(a.epingle?1:0) || (b.at||0)-(a.at||0)); render(); }, ()=>{});
+  db.collection('live').onSnapshot(s => { S.live = byId(s); render(); }, ()=>{});
+  if(S.uid) db.doc('lus/'+S.uid).onSnapshot(s => { S.lus = (s.exists && s.data().ids) || {}; render(); }, ()=>{});
+  if(S.admin) db.collection('lus').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data().ids || {}); S.lusAll = m; render(); }, ()=>{});
   db.collection('ordres').onSnapshot(s => { S.ordres = byId(s); render(); }, ()=>{});
   db.collection('planning').onSnapshot(s => { S.planning = byId(s); render(); }, ()=>{});
   db.collection('confirm').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data().items || {}); S.conf = m; render(); }, ()=>{});
@@ -310,7 +369,7 @@ function renderAdmin(){
   const side = `<aside class="stackf">
     <form class="panel stackf" id="ef" novalidate><h3>Nouvel événement</h3>
       <label>Titre *<input id="e-t" maxlength="100" required placeholder="Culte de Noël"></label>
-      <div class="grid2"><label>Date *<input id="e-d" type="date" required></label><label>Heure<input id="e-h" type="time"></label></div>
+      <div class="grid2"><label>Date *<input id="e-d" type="date" required value="${esc(S.prefill)}"></label><label>Heure<input id="e-h" type="time"></label></div>
       <label>Lieu<input id="e-l" maxlength="100"></label>
       <label>Responsable<input id="e-r" maxlength="80"></label>
       <div id="e-msg" role="status"></div>
@@ -333,6 +392,7 @@ function sheet(ev){
     <div class="sheet-head"><div class="row" style="justify-content:space-between"><div><h2>${esc(ev.titre)}</h2>
       <p class="mute" style="margin:.3em 0 0">${esc(fdate(ev.date))}${ev.heure?' · '+esc(ev.heure):''}${ev.lieu?' · '+esc(ev.lieu):''}${ev.responsable?' · Resp. '+esc(ev.responsable):''}</p></div>
       <span class="tag" style="background:transparent;color:#fff">${ev.ouvert===false?'Formulaire fermé':'Formulaire ouvert'}</span></div>
+      <div class="row" style="margin-top:12px"><a class="btn sm lnk onband" href="#live-${esc(ev.id)}">Mode Live</a><button class="btn sm onband" data-proj="${esc(ev.id)}">Projection</button></div>
       <div class="kpis"><div class="kpi"><b>${s.rems.length}</b><span>remarques</span></div><div class="kpi"><b>${Object.keys(s.byGr).length}</b><span>groupes</span></div><div class="kpi"><b>${urg}</b><span>urgences ouvertes</span></div><div class="kpi"><b>${s.open}</b><span>actions à faire</span></div></div>
     </div>
     <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div>
@@ -410,7 +470,7 @@ function bindAdmin(ev){
   $('ef').onsubmit = async e => { e.preventDefault(); const b=$('e-go'); if(b.disabled) return;
     const d = {titre:$('e-t').value.trim().slice(0,100), date:$('e-d').value, heure:$('e-h').value, lieu:$('e-l').value.trim().slice(0,100), responsable:$('e-r').value.trim().slice(0,80), ouvert:true, at:Date.now()};
     if(d.titre.length<2 || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)){ $('e-msg').className='msg err'; $('e-msg').textContent='Titre et date obligatoires.'; return; }
-    b.disabled=true; const id=nid('ev'); if(await save(()=>S.db.doc('evenements/'+id).set(d), $('e-msg'))){ S.sel=id; S.tab='partage'; } b.disabled=false; };
+    b.disabled=true; const id=nid('ev'); if(await save(()=>S.db.doc('evenements/'+id).set(d), $('e-msg'))){ S.sel=id; S.tab='partage'; S.prefill=''; } b.disabled=false; };
   root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ S.confirm=b.dataset.del; render(); });
   root.querySelectorAll('[data-delno]').forEach(b=>b.onclick=()=>{ S.confirm=null; render(); });
   root.querySelectorAll('[data-delok]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const [k,...rest]=b.dataset.delok.split(':'); const id=rest.join(':'); S.confirm=null;
@@ -709,7 +769,7 @@ function ordreView(ev){
   const o = ordreOf(ev); if(!o.items.length) return '<p class="mute">Ordre du culte pas encore défini.</p>';
   const t0 = toMin(o.debut) ?? 600; let t = t0;
   const rows = o.items.map(i => { const st = fromMin(t); t += +i.duree||0;
-    return `<li><span class="otime">${st}</span><div><b>${esc(i.titre||i.type)}</b> <span class="tag">${esc(i.type)}</span>${i.ton?` <span class="tag ok">Ton : ${esc(i.ton)}</span>`:''}<small>${[i.resp?esc(i.resp):'', (+i.duree||0)+' min'].filter(Boolean).join(' · ')}</small>${i.notes?`<p>${esc(i.notes)}</p>`:''}</div></li>`; }).join('');
+    return `<li><span class="otime">${st}</span><div><b>${esc(i.titre||i.type)}</b> <span class="tag">${esc(i.type)}</span>${i.ton?` <span class="tag ok">Ton : ${esc(i.ton)}</span>`:''}${i.chantId && S.chants.some(c => c.id===i.chantId) ? ` <a href="#chants-${esc(i.chantId)}">Voir le chant</a>` : ''}<small>${[i.resp?esc(i.resp):'', (+i.duree||0)+' min'].filter(Boolean).join(' · ')}</small>${i.notes?`<p>${esc(i.notes)}</p>`:''}</div></li>`; }).join('');
   return `<ol class="ordre">${rows}</ol><p class="mute">Début ${esc(o.debut)} · fin estimée ${fromMin(t)} · durée ${t-t0} min</p>`;
 }
 function paneOrdre(ev){
@@ -723,6 +783,7 @@ function paneOrdre(ev){
     return `<div class="pedit"><div class="row" style="justify-content:space-between"><b class="otime">${st}</b><div class="row" style="gap:4px"><button class="btn sm ghost" data-omv="${n}:-1" aria-label="Monter" ${n?'':'disabled'}>↑</button><button class="btn sm ghost" data-omv="${n}:1" aria-label="Descendre" ${n<d.items.length-1?'':'disabled'}>↓</button><button class="btn sm del" data-odel="${n}" aria-label="Supprimer">✕</button></div></div>
     <div class="ogrid"><select data-of="${n}|type" aria-label="Type">${OTYPES.map(x => `<option${x===i.type?' selected':''}>${esc(x)}</option>`).join('')}</select><input id="o-titre-${n}" data-of="${n}|titre" value="${esc(i.titre)}" maxlength="100" placeholder="Titre (ex. Tu es saint)" aria-label="Titre"><input id="o-duree-${n}" data-of="${n}|duree" type="number" min="0" max="300" value="${+i.duree||0}" aria-label="Durée en minutes" title="Minutes"></div>
     <div class="grid2"><input id="o-resp-${n}" data-of="${n}|resp" value="${esc(i.resp)}" maxlength="80" placeholder="Responsable" aria-label="Responsable"><input id="o-ton-${n}" data-of="${n}|ton" value="${esc(i.ton)}" maxlength="20" placeholder="Tonalité (chants)" aria-label="Tonalité"></div>
+    ${['Louange','Chant'].includes(i.type) ? `<select data-of="${n}|chantId" aria-label="Chant de la bibliothèque"><option value="">${S.chants.length ? 'Lier un chant de la bibliothèque…' : 'Bibliothèque de chants vide'}</option>${S.chants.map(c => `<option value="${esc(c.id)}"${c.id===i.chantId?' selected':''}>${esc(c.titre)}${c.ton?' ('+esc(c.ton)+')':''}</option>`).join('')}</select>` : ''}
     <textarea id="o-notes-${n}" data-of="${n}|notes" maxlength="500" style="min-height:60px" placeholder="Notes (consignes techniques, lien, verset…)" aria-label="Notes">${esc(i.notes)}</textarea></div>`; }).join('');
   return `<label style="max-width:12em">Heure de début<input id="o-deb" type="time" value="${esc(d.debut)}"></label>${ed}
     <div><button class="btn ghost" data-oadd>+ Ajouter un moment</button></div><div id="o-msg" role="status"></div>
@@ -735,13 +796,13 @@ function bindOrdre(ev){
   q('[data-otpl]').forEach(b => b.onclick = () => { S.oDraft = {id:ev.id, debut:ordreOf(ev).debut, items:OTPL.map(([type,titre,duree]) => ({...blank(), type, titre, duree}))}; render(); });
   const d = S.oDraft; if(!d || d.id!==ev.id) return;
   if($('o-deb')) $('o-deb').onchange = e => { d.debut = e.target.value; render(); };
-  q('[data-of]').forEach(i => { const [n,f] = i.dataset.of.split('|'); const h = () => { d.items[+n][f] = f==='duree' ? Math.max(0, Math.min(300, parseInt(i.value)||0)) : i.value; }; i.oninput = h; if(i.tagName==='SELECT' || f==='duree') i.onchange = () => { h(); render(); }; });
+  q('[data-of]').forEach(i => { const [n,f] = i.dataset.of.split('|'); const h = () => { d.items[+n][f] = f==='duree' ? Math.max(0, Math.min(300, parseInt(i.value)||0)) : i.value; }; i.oninput = h; if(i.tagName==='SELECT' || f==='duree') i.onchange = () => { h(); if(f==='chantId'){ const c = S.chants.find(x => x.id===i.value), it = d.items[+n]; if(c){ if(!it.titre || it.titre==='Louange et adoration') it.titre = c.titre; if(!it.ton) it.ton = c.ton||''; } } render(); }; });
   q('[data-omv]').forEach(b => b.onclick = () => { const [n,k] = b.dataset.omv.split(':').map(Number); [d.items[n], d.items[n+k]] = [d.items[n+k], d.items[n]]; render(); });
   q('[data-odel]').forEach(b => b.onclick = () => { d.items.splice(+b.dataset.odel, 1); render(); });
   q('[data-oadd]').forEach(b => b.onclick = () => { d.items.push(blank()); render(); setTimeout(() => $('o-titre-'+(d.items.length-1))?.focus(), 0); });
   q('[data-ocancel]').forEach(b => b.onclick = () => { S.oDraft = null; render(); });
   q('[data-osave]').forEach(b => b.onclick = async () => {
-    const m = $('o-msg'), items = d.items.map(i => ({id:i.id, type:OTYPES.includes(i.type)?i.type:'Autre', titre:String(i.titre||'').trim().slice(0,100), duree:Math.max(0,Math.min(300,+i.duree||0)), resp:String(i.resp||'').trim().slice(0,80), ton:String(i.ton||'').trim().slice(0,20), notes:String(i.notes||'').trim().slice(0,500)}));
+    const m = $('o-msg'), items = d.items.map(i => ({id:i.id, type:OTYPES.includes(i.type)?i.type:'Autre', titre:String(i.titre||'').trim().slice(0,100), duree:Math.max(0,Math.min(300,+i.duree||0)), resp:String(i.resp||'').trim().slice(0,80), ton:String(i.ton||'').trim().slice(0,20), notes:String(i.notes||'').trim().slice(0,500), chantId:S.chants.some(c => c.id===i.chantId) ? i.chantId : ''}));
     if(toMin(d.debut)===null){ m.className='msg err'; m.textContent='Heure de début invalide.'; return; }
     if(items.length > 60){ m.className='msg err'; m.textContent='60 moments maximum.'; return; }
     b.disabled = true;
@@ -802,8 +863,9 @@ function renderServices(){
     ${postes.map(p => { const r = statusOf(ev.id, p.id, S.uid), k = esc(ev.id+'~'+p.id); return `<div class="row"><b>${esc(p.nom)}</b>${stTag(r)}<button class="btn sm ${r==='oui'?'':'ghost'}" data-sv="${k}|oui">Je confirme</button><button class="btn sm ${r==='non'?'':'ghost'} del" data-sv="${k}|non">Je ne peux pas</button></div>`; }).join('')}
     <details><summary>Programme et équipe</summary><div class="stackf" style="margin-top:10px">${ordreView(ev)}${rosterView(ev)}</div></details></div>`).join('');
   root.innerHTML = nav('services') + `<div class="stackf">
-    <section class="stackf"><h2>Mes affectations</h2>${cards || `<div class="panel empty"><h2>Aucun service prévu pour vous</h2><p>Pensez à indiquer vos <a href="#dispos">disponibilités</a> : le responsable s’en sert pour constituer les équipes.</p></div>`}<div id="sv-msg" role="status"></div></section>
+    ${svBanner()}<section class="stackf"><h2>Mes affectations</h2>${cards || `<div class="panel empty"><h2>Aucun service prévu pour vous</h2><p>Pensez à indiquer vos <a href="#dispos">disponibilités</a> : le responsable s’en sert pour constituer les équipes.</p></div>`}<div id="sv-msg" role="status"></div></section>
     <section class="stackf"><h2>Programme des prochains cultes</h2>${sel ? `<label style="max-width:28em">Événement<select id="sv-ev">${up.map(e => `<option value="${esc(e.id)}"${e.id===sel.id?' selected':''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}</select></label>
+      <div class="row"><a class="btn sm ghost lnk" href="#live-${esc(sel.id)}">Suivre en direct</a><button class="btn sm ghost" data-proj="${esc(sel.id)}">Projection</button></div>
       <div class="grid2" style="align-items:start"><div class="panel stackf"><h3>Ordre du culte</h3>${ordreView(sel)}</div><div class="panel stackf"><h3>Équipe de service</h3>${rosterView(sel)}</div></div>` : '<p class="mute">Aucun événement à venir.</p>'}</section></div>`;
   const $ = id => document.getElementById(id);
   if($('sv-ev')) $('sv-ev').onchange = e => { S.svSel = e.target.value; render(); };
@@ -814,12 +876,273 @@ function renderServices(){
     catch(e){ const m = $('sv-msg'); m.className = 'msg err'; m.textContent = e?.code==='invalid_argument' ? 'Votre accès ne permet pas de répondre. Demandez l’accès « Contributeur ».' : 'Réponse non enregistrée. Réessayez.'; b.disabled = false; }
   });
 }
+const SKEL = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
+
+/* ---------- Chants : bibliothèque, accords, transposition, métronome ---------- */
+const SH = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FL = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const LAT = {C:'Do',D:'Ré',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'}, L2E = {do:'C',re:'D','ré':'D',mi:'E',fa:'F',sol:'G',la:'A',si:'B'};
+const ROOT = /^(Do|Ré|Re|Mi|Fa(?!dd)|Sol|La|Si|[A-G])([#b♯♭]?)(.*)$/;
+const PART = /^(couplet|refrain|pré-refrain|pre-refrain|pont|chorus|verse|bridge|intro|outro|fin|final|tag|interlude|instrumental)\b[^[\]]{0,30}$/i;
+function parseRoot(x){ const m = ROOT.exec(x||''); if(!m) return null; let i = SH.indexOf(m[1].length > 1 ? L2E[m[1].toLowerCase()] : m[1]); if(/[#♯]/.test(m[2])) i++; if(/[b♭]/.test(m[2])) i--; return {i:(i+12)%12, rest:m[3]}; }
+const noteName = (i, flat, latin) => { const n = (flat ? FL : SH)[(i%12+12)%12]; return latin ? LAT[n[0]] + n.slice(1) : n; };
+function keyInfo(ton, off){ const r = parseRoot(ton); if(!r) return null; const minor = /^m(?!aj)/.test(r.rest), i = (r.i + off + 12) % 12; return {i, minor, flat: minor ? [2,7,0,5,10,3].includes(i) : [5,10,3,8,1,6].includes(i)}; }
+function transChord(ch, off, flat, latin){
+  if(!off && !latin) return ch;
+  const [main, ...bs] = ch.split('/'), r = parseRoot(main); if(!r) return ch;
+  let out = noteName(r.i + off, flat, latin) + r.rest;
+  if(bs.length){ const b = parseRoot(bs.join('/')); out += '/' + (b && !b.rest ? noteName(b.i + off, flat, latin) : bs.join('/')); }
+  return out;
+}
+function chartHtml(src, off, flat, latin, showCh){
+  return String(src||'').split(/\r?\n/).map(line => {
+    const t = line.trim();
+    if(!t) return '<div class="gap"></div>';
+    if(/^\{.*\}$/.test(t)){ const [k, ...v] = t.slice(1,-1).split(':'), val = v.join(':').trim(); return /^(c|comment|ci)$/i.test(k.trim()) && val ? `<div class="part">${esc(val)}</div>` : ''; }
+    if(PART.test(t)) return `<div class="part">${esc(t.replace(/\s*:\s*$/,''))}</div>`;
+    const segs = [], re = /\[([^\]]{1,16})\]/g; let last = 0, cur = null, m;
+    while((m = re.exec(line))){ const txt = line.slice(last, m.index); if(cur !== null || txt) segs.push({c:cur, t:txt}); cur = m[1]; last = re.lastIndex; }
+    segs.push({c:cur, t:line.slice(last)});
+    if(cur === null) return `<div class="ly">${esc(line)}</div>`;
+    if(!showCh){ const plain = line.replace(/\[[^\]]{1,16}\]/g,''); return plain.trim() ? `<div class="ly">${esc(plain)}</div>` : ''; }
+    return `<div class="cl">${segs.map(x => `<span class="sg"><span class="ch">${x.c !== null ? esc(transChord(x.c, off, flat, latin)) : ''}</span><span class="tx">${esc(x.t) || '&nbsp;'}</span></span>`).join('')}</div>`;
+  }).join('');
+}
+function lyricSlides(src){
+  const out = [], cur = [];
+  const flush = () => { for(let i=0;i<cur.length;i+=4) out.push(cur.slice(i,i+4).join('\n')); cur.length = 0; };
+  String(src||'').split(/\r?\n/).forEach(line => { const raw = line.trim(), t = raw.replace(/\[[^\]]{1,16}\]/g,'').trim(); if(!t || /^\{.*\}$/.test(raw) || PART.test(raw)) return flush(); cur.push(t); });
+  flush(); return out;
+}
+const MET = {ctx:null, timer:null, next:0, beat:0, bpm:0, beats:4, on:false};
+function metroStart(bpm, beats){
+  try{ MET.ctx = MET.ctx || new (window.AudioContext || window.webkitAudioContext)(); MET.ctx.resume?.(); }catch(e){ return; }
+  Object.assign(MET, {bpm, beats:beats||4, beat:0, next:MET.ctx.currentTime + .06, on:true}); clearInterval(MET.timer);
+  MET.timer = setInterval(() => { const c = MET.ctx; while(MET.next < c.currentTime + .12){ const o = c.createOscillator(), g = c.createGain(); o.frequency.value = MET.beat % MET.beats === 0 ? 1600 : 1000; g.gain.setValueAtTime(.0001, MET.next); g.gain.exponentialRampToValueAtTime(.5, MET.next + .002); g.gain.exponentialRampToValueAtTime(.0001, MET.next + .05); o.connect(g).connect(c.destination); o.start(MET.next); o.stop(MET.next + .06); MET.next += 60 / MET.bpm; MET.beat++; } }, 25);
+}
+function metroStop(){ if(!MET.on) return; clearInterval(MET.timer); MET.on = false; }
+function renderChants(){
+  document.getElementById('h').textContent = 'Chants';
+  document.getElementById('sub').textContent = 'Paroles et accords de la louange, transposables dans toutes les tonalités.';
+  if(!S.loaded) return root.innerHTML = SKEL;
+  const r = route(), sel = S.chants.find(c => c.id===r.ev) || S.chants[0], d = S.hDraft;
+  const side = `<aside class="stackf">${S.admin ? '<button class="btn" data-hnew>+ Nouveau chant</button>' : ''}
+    <div class="panel stackf"><label>Rechercher<input id="h-q" type="search" placeholder="Titre, auteur…" autocomplete="off"></label>
+    ${S.chants.length ? `<ul class="evlist">${S.chants.map(c => `<li data-hq="${esc(((c.titre||'')+' '+(c.auteur||'')).toLowerCase())}"><button data-hs="${esc(c.id)}" aria-current="${!!sel && c.id===sel.id && !d}"><b>${esc(c.titre)}</b><small>${[c.auteur, c.ton && 'Ton '+c.ton, c.bpm && c.bpm+' BPM'].filter(Boolean).map(esc).join(' · ')}</small></button></li>`).join('')}</ul><p class="mute" id="h-none" hidden>Aucun chant trouvé.</p>` : '<p class="mute">Bibliothèque vide.</p>'}</div></aside>`;
+  let main;
+  if(S.admin && d){
+    main = `<article class="sheet"><div class="pane"><h2>${d.id ? 'Modifier le chant' : 'Nouveau chant'}</h2>
+      <div class="grid2"><label>Titre *<input id="h-t" data-hf="titre" maxlength="100" value="${esc(d.titre)}"></label><label>Auteur / compositeur<input id="h-a" data-hf="auteur" maxlength="100" value="${esc(d.auteur)}"></label></div>
+      <div class="grid2"><label>Tonalité<input id="h-k" data-hf="ton" maxlength="6" value="${esc(d.ton)}" placeholder="G, Am, Sol, Lam…"></label><label>Tempo (BPM)<input id="h-b" data-hf="bpm" type="number" min="30" max="260" value="${esc(d.bpm)}"></label><label>Mesure<select data-hf="mesure">${['4/4','3/4','6/8','2/4'].map(x => `<option${x===d.mesure?' selected':''}>${x}</option>`).join('')}</select></label></div>
+      <label>Paroles et accords<textarea id="h-c" data-hf="contenu" class="mono" maxlength="12000" placeholder="Couplet 1 :&#10;[G]Grâce in[D]finie, [Em]amour sans [C]fin">${esc(d.contenu)}</textarea></label>
+      <p class="mute" style="margin:0">Accords entre crochets juste avant la syllabe : <code>[G]Grâce in[D]finie</code>, en notation anglaise (G, Am) ou latine (Sol, Lam). Les lignes « Couplet 1 : », « Refrain : », « Pont : » deviennent des titres de partie. Une ligne vide sépare deux diapositives en projection.</p>
+      <div id="h-msg" role="status"></div>
+      <div class="row"><button class="btn" data-hsave>Enregistrer</button><button class="btn ghost" data-hcancel>Annuler</button></div>
+      <h3>Aperçu</h3><div class="chart" id="h-prev">${chartHtml(d.contenu, 0, false, false, true)}</div></div></article>`;
+  } else if(sel){
+    const off = S.tr[sel.id] || 0, k = keyInfo(sel.ton, off), tonAff = k ? noteName(k.i, k.flat, S.latin) + (k.minor ? 'm' : '') : '—', beats = parseInt(sel.mesure) || 4;
+    main = `<article class="sheet"><div class="sheet-head"><div class="row" style="justify-content:space-between"><div><h2>${esc(sel.titre)}</h2><p class="mute" style="margin:.3em 0 0">${[sel.auteur, sel.ton && 'Ton original '+(S.latin ? transChord(sel.ton, 0, false, true) : sel.ton), sel.bpm && sel.bpm+' BPM', sel.mesure].filter(Boolean).map(esc).join(' · ')}</p></div>${S.admin ? '<button class="btn sm onband" data-hedit>Modifier</button>' : ''}</div></div>
+      <div class="pane"><div class="row" style="justify-content:space-between">
+        <div class="keyc" role="group" aria-label="Transposer"><button class="btn sm ghost" data-htr="-1" aria-label="Descendre d’un demi-ton">−</button><b title="Tonalité affichée">${esc(tonAff)}</b><button class="btn sm ghost" data-htr="1" aria-label="Monter d’un demi-ton">+</button>${off ? '<button class="btn sm ghost" data-htr="0">Ton original</button>' : ''}</div>
+        <div class="row"><button class="btn sm ghost" data-hch aria-pressed="${S.showCh}">${S.showCh ? 'Masquer les accords' : 'Afficher les accords'}</button><button class="btn sm ghost" data-hlat aria-pressed="${S.latin}">${S.latin ? 'Notation Do Ré Mi' : 'Notation C D E'}</button>${sel.bpm ? `<button class="btn sm ${MET.on ? '' : 'ghost'}" data-hmet="${+sel.bpm}|${beats}">${MET.on ? '■ Arrêter le clic' : '▶ Métronome ' + (+sel.bpm) + ' BPM'}</button>` : ''}</div></div>
+        <div class="chart">${chartHtml(sel.contenu, off, k ? k.flat : false, S.latin, S.showCh) || '<p class="mute">Pas encore de paroles.</p>'}</div>
+        ${S.admin ? `<div class="row">${S.confirm==='chant:'+sel.id ? '<span class="mute">Supprimer ce chant ?</span><button class="btn sm del" data-hdelok>Oui, supprimer</button><button class="btn sm ghost" data-hdelno>Annuler</button>' : '<button class="btn sm ghost" data-hdelask>Supprimer</button>'}</div>` : ''}</div></article>`;
+  } else main = `<div class="panel empty"><h2>Aucun chant</h2><p>${S.admin ? 'Ajoutez les chants de la louange : paroles, accords, tonalité et tempo.' : 'Le responsable n’a pas encore ajouté de chants.'}</p></div>`;
+  root.innerHTML = nav('chants') + `<div class="app">${side}<section>${main}</section></div>`;
+  const $ = id => document.getElementById(id), q = x => root.querySelectorAll(x);
+  if($('h-q')) $('h-q').oninput = e => { const v = e.target.value.trim().toLowerCase(); let n = 0; q('[data-hq]').forEach(li => { const ok = !v || li.dataset.hq.includes(v); li.hidden = !ok; n += ok; }); if($('h-none')) $('h-none').hidden = n > 0; };
+  q('[data-hs]').forEach(b => b.onclick = () => { S.hDraft = null; S.confirm = null; location.hash = 'chants-' + b.dataset.hs; });
+  q('[data-htr]').forEach(b => b.onclick = () => { const v = +b.dataset.htr; S.tr[sel.id] = v ? ((S.tr[sel.id]||0) + v + 12) % 12 : 0; render(); });
+  q('[data-hch]').forEach(b => b.onclick = () => { S.showCh = !S.showCh; render(); });
+  q('[data-hlat]').forEach(b => b.onclick = () => { S.latin = !S.latin; try{ localStorage.setItem('pcc-latin', S.latin ? '1' : '0'); }catch(e){} render(); });
+  q('[data-hmet]').forEach(b => b.onclick = () => { if(MET.on) metroStop(); else { const [bpm, beats] = b.dataset.hmet.split('|').map(Number); metroStart(bpm, beats); } render(); });
+  if(!S.admin) return;
+  const blank = () => ({id:'', titre:'', auteur:'', ton:'', bpm:'', mesure:'4/4', contenu:''});
+  q('[data-hnew]').forEach(b => b.onclick = () => { S.hDraft = blank(); render(); setTimeout(() => $('h-t')?.focus(), 0); });
+  q('[data-hedit]').forEach(b => b.onclick = () => { S.hDraft = {...blank(), ...sel, bpm:sel.bpm || ''}; render(); });
+  q('[data-hf]').forEach(i => { const f = i.dataset.hf, h = () => { S.hDraft[f] = i.value; if(f==='contenu' && $('h-prev')) $('h-prev').innerHTML = chartHtml(i.value, 0, false, false, true); }; i.oninput = h; i.onchange = h; });
+  q('[data-hcancel]').forEach(b => b.onclick = () => { S.hDraft = null; render(); });
+  q('[data-hsave]').forEach(b => b.onclick = async () => {
+    const m = $('h-msg'), fail = t => { m.className = 'msg err'; m.textContent = t; };
+    const doc = {titre:String(d.titre||'').trim().slice(0,100), auteur:String(d.auteur||'').trim().slice(0,100), ton:String(d.ton||'').trim().slice(0,6), bpm:d.bpm==='' || d.bpm==null ? null : parseInt(d.bpm), mesure:['4/4','3/4','6/8','2/4'].includes(d.mesure) ? d.mesure : '4/4', contenu:String(d.contenu||'').slice(0,12000), maj:Date.now()};
+    if(!doc.titre) return fail('Le titre est obligatoire.');
+    if(doc.ton && !parseRoot(doc.ton)) return fail('Tonalité non reconnue (ex. G, Am, Sol, Lam).');
+    if(doc.bpm !== null && !(doc.bpm >= 30 && doc.bpm <= 260)) return fail('Tempo entre 30 et 260 BPM.');
+    b.disabled = true; const id = d.id || nid('ch');
+    try{ await S.db.doc('chants/'+id).set(doc); S.hDraft = null; location.hash = 'chants-' + id; render(); }
+    catch(e){ fail('Enregistrement impossible. Réessayez.'); b.disabled = false; }
+  });
+  q('[data-hdelask]').forEach(b => b.onclick = () => { S.confirm = 'chant:' + sel.id; render(); });
+  q('[data-hdelno]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  q('[data-hdelok]').forEach(b => b.onclick = async () => { b.disabled = true; S.confirm = null; try{ await S.db.doc('chants/'+sel.id).delete(); location.hash = 'chants'; }catch(e){} render(); });
+}
+
+/* ---------- Annonces avec accusés de lecture ---------- */
+function unread(){ return S.annonces.filter(a => !S.lus[a.id]).length; }
+function renderAnnonces(){
+  document.getElementById('h').textContent = 'Annonces';
+  document.getElementById('sub').textContent = 'Les informations de la PCC au même endroit, avec accusé de lecture.';
+  if(!S.loaded) return root.innerHTML = SKEL;
+  const form = S.admin ? `<form class="panel stackf" id="af" novalidate><h3>Nouvelle annonce</h3><label>Titre *<input id="a-t" maxlength="100"></label><label>Message *<textarea id="a-x" maxlength="2000"></textarea></label><label class="chk" style="min-height:0"><input type="checkbox" id="a-p"><span>Épingler en haut de la liste</span></label><div id="a-msg" role="status"></div><div><button class="btn" id="a-go">Publier</button></div></form>` : '';
+  const un = unread();
+  const list = S.annonces.length ? S.annonces.map(a => { const lu = S.lus[a.id], readers = Object.entries(S.lusAll).filter(([,ids]) => ids[a.id]).map(([u]) => u);
+    return `<div class="item"><div class="row" style="justify-content:space-between"><div class="row" style="gap:8px">${a.epingle ? '<span class="tag warn">Épinglée</span>' : ''}${lu ? '' : '<span class="tag hot">Nouveau</span>'}<h3>${esc(a.titre)}</h3></div><span class="mute">${esc(fdt(a.at))}</span></div><p>${esc(a.texte)}</p>
+      <div class="row">${lu ? `<span class="mute">Lu le ${esc(fdt(lu))}</span>` : `<button class="btn sm" data-alu="${esc(a.id)}">J’ai lu</button>`}
+      ${S.admin ? `<details><summary class="mute">Lu par ${readers.length} personne${readers.length>1?'s':''}</summary><p class="mute">${readers.map(u => esc(memberName(u))).join(', ') || 'Personne pour l’instant.'}</p></details><button class="btn sm ghost" data-apin="${esc(a.id)}">${a.epingle ? 'Désépingler' : 'Épingler'}</button>${S.confirm==='ann:'+a.id ? `<button class="btn sm del" data-adelok="${esc(a.id)}">Oui, supprimer</button><button class="btn sm ghost" data-adelno>Annuler</button>` : `<button class="btn sm ghost" data-adelask="${esc(a.id)}">Supprimer</button>`}` : ''}</div></div>`; }).join('')
+    : `<div class="panel empty"><h2>Aucune annonce</h2><p>${S.admin ? 'Publiez une première annonce : tous les membres la verront dans l’outil.' : 'Les annonces de la PCC apparaîtront ici.'}</p></div>`;
+  root.innerHTML = nav('annonces') + `<div class="stackf" style="max-width:880px">${form}${un > 1 ? '<div><button class="btn sm ghost" data-aall>Tout marquer comme lu</button></div>' : ''}<div id="al-msg" role="status"></div>${list}</div>`;
+  const $ = id => document.getElementById(id), q = x => root.querySelectorAll(x);
+  const markRead = async ids => { if(!S.uid || !ids.length) return; const now = Date.now(), patch = {ids:Object.fromEntries(ids.map(i => [i, now]))}, ref = S.db.doc('lus/'+S.uid);
+    try{ (await ref.get()).exists ? await ref.update(patch) : await ref.set(patch); }catch(e){ const m = $('al-msg'); if(m){ m.className = 'msg err'; m.textContent = 'Lecture non enregistrée. Réessayez.'; } } };
+  q('[data-alu]').forEach(b => b.onclick = () => { b.disabled = true; markRead([b.dataset.alu]); });
+  q('[data-aall]').forEach(b => b.onclick = () => { b.disabled = true; markRead(S.annonces.filter(a => !S.lus[a.id]).map(a => a.id)); });
+  if(!S.admin) return;
+  $('af').onsubmit = async e => { e.preventDefault(); const b = $('a-go'); if(b.disabled) return; const m = $('a-msg'), d = {titre:$('a-t').value.trim().slice(0,100), texte:$('a-x').value.trim().slice(0,2000), epingle:$('a-p').checked, at:Date.now(), par:S.uid};
+    if(d.titre.length < 2 || d.texte.length < 2){ m.className = 'msg err'; m.textContent = 'Titre et message obligatoires.'; return; }
+    b.disabled = true; const id = nid('an');
+    try{ await S.db.doc('annonces/'+id).set(d); await markRead([id]); }catch(x){ m.className = 'msg err'; m.textContent = 'Publication impossible. Réessayez.'; b.disabled = false; } };
+  q('[data-apin]').forEach(b => b.onclick = async () => { b.disabled = true; const a = S.annonces.find(x => x.id===b.dataset.apin); try{ await S.db.doc('annonces/'+a.id).update({epingle:!a.epingle}); }catch(e){ b.disabled = false; } });
+  q('[data-adelask]').forEach(b => b.onclick = () => { S.confirm = 'ann:' + b.dataset.adelask; render(); });
+  q('[data-adelno]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
+  q('[data-adelok]').forEach(b => b.onclick = async () => { b.disabled = true; S.confirm = null; try{ await S.db.doc('annonces/'+b.dataset.adelok).delete(); }catch(e){} render(); });
+}
+function svBanner(){
+  const today = isoD(new Date()), soon = new Date(); soon.setDate(soon.getDate() + 7); const lim = isoD(soon);
+  const nx = S.events.filter(e => (e.date||'') >= today && e.date <= lim).sort((a,b) => a.date.localeCompare(b.date)).map(ev => ({ev, p:(S.planning[ev.id]?.postes || []).filter(p => p.membres.includes(S.uid))})).find(x => x.p.length);
+  const un = unread(), pin = S.annonces.find(a => a.epingle && !S.lus[a.id]); let h = '';
+  if(nx){ const days = Math.round((new Date(nx.ev.date+'T12:00') - new Date(today+'T12:00')) / 864e5), pend = nx.p.some(p => statusOf(nx.ev.id, p.id, S.uid)==='attente');
+    h += `<div class="msg ${pend ? 'err' : 'ok'}">Rappel : vous servez ${days===0 ? 'aujourd’hui' : days===1 ? 'demain' : 'dans '+days+' jours'} (${esc(nx.p.map(p => p.nom).join(', '))}) pour « ${esc(nx.ev.titre)} ».${pend ? ' Pensez à confirmer ci-dessous.' : ''}</div>`; }
+  if(un) h += `<div class="msg ok"><a href="#annonces" style="color:inherit">${un} annonce${un>1?'s':''} non lue${un>1?'s':''}${pin ? ' : « '+esc(pin.titre)+' »' : ''}</a></div>`;
+  return h;
+}
+
+/* ---------- Calendrier ---------- */
+function renderCal(){
+  document.getElementById('h').textContent = 'Calendrier';
+  document.getElementById('sub').textContent = 'Cultes, événements, vos services et vos disponibilités, mois par mois.';
+  if(!S.loaded) return root.innerHTML = SKEL;
+  const now = new Date(), base = new Date(now.getFullYear(), now.getMonth() + S.calOff, 1, 12), today = isoD(now);
+  const lead = (base.getDay() + 6) % 7, last = new Date(base.getFullYear(), base.getMonth() + 1, 0, 12).getDate(), cells = Math.ceil((lead + last) / 7) * 7;
+  const mi = (S.dispos.find(d => d.id===S.uid) || {}).items || {};
+  const serving = ev => (S.planning[ev.id]?.postes || []).filter(p => p.membres.includes(S.uid)).map(p => p.nom);
+  const days = Array.from({length:cells}, (_, i) => { const d = new Date(base.getFullYear(), base.getMonth(), 1 - lead + i, 12), iso = isoD(d); return {d, iso, evs:S.events.filter(e => e.date===iso), sun:d.getDay()===0, inM:d.getMonth()===base.getMonth()}; });
+  const dot = k => mi[k] ? `<i class="dot v-${esc(mi[k])}" title="${esc(DV[mi[k]] || '')}"></i>` : '';
+  const chip = ev => { const sv = serving(ev); return `<button class="cal-ev ${sv.length ? 'me' : ''}" data-calev="${esc(ev.id)}" title="${esc(ev.titre + (sv.length ? ' · vous servez : ' + sv.join(', ') : ''))}">${dot(slotKey(ev))}${esc((ev.heure ? ev.heure + ' ' : '') + ev.titre)}</button>`; };
+  const sunday = (x, label) => x.sun && !x.evs.length ? `<span class="cal-ev sun">${dot(x.iso)}${label}</span>` : '';
+  const cell = x => `<div class="${x.inM ? '' : 'out'} ${x.iso===today ? 'today' : ''}">${S.admin ? `<button class="cal-n" data-calnew="${x.iso}" title="Créer un événement le ${esc(fdate(x.iso))}">${x.d.getDate()}</button>` : `<span class="cal-n">${x.d.getDate()}</span>`}${x.evs.map(chip).join('')}${sunday(x, 'Culte')}</div>`;
+  const listDays = days.filter(x => x.inM && (x.evs.length || x.sun));
+  root.innerHTML = nav('calendrier') + `<div class="stackf">
+    <div class="row" style="justify-content:space-between"><h2 style="text-transform:capitalize">${esc(base.toLocaleDateString('fr-FR', {month:'long', year:'numeric'}))}</h2><div class="row"><button class="btn sm ghost" data-cal="-1" aria-label="Mois précédent">‹</button><button class="btn sm ghost" data-cal="0">Aujourd’hui</button><button class="btn sm ghost" data-cal="1" aria-label="Mois suivant">›</button></div></div>
+    <div class="cal">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(j => `<div class="hd">${j}</div>`).join('')}${days.map(cell).join('')}</div>
+    <div class="cal-list">${listDays.map(x => `<div class="slot"><b style="text-transform:capitalize">${esc(fdate(x.iso))}</b><div class="stackf" style="gap:4px">${x.evs.map(chip).join('')}${sunday(x, 'Culte du dimanche')}</div></div>`).join('') || '<p class="mute">Rien ce mois-ci.</p>'}</div>
+    <p class="mute"><i class="dot v-oui"></i>disponible <i class="dot v-peut"></i>peut-être <i class="dot v-non"></i>indisponible · fond violet : vous servez${S.admin ? ' · cliquez sur un numéro de jour pour y créer un événement' : ''}</p></div>`;
+  root.querySelectorAll('[data-cal]').forEach(b => b.onclick = () => { const v = +b.dataset.cal; S.calOff = v ? S.calOff + v : 0; render(); });
+  root.querySelectorAll('[data-calev]').forEach(b => b.onclick = () => { if(S.admin){ S.sel = b.dataset.calev; S.tab = 'check'; location.hash = ''; } else { S.svSel = b.dataset.calev; location.hash = 'services'; } });
+  root.querySelectorAll('[data-calnew]').forEach(b => b.onclick = () => { S.prefill = b.dataset.calnew; location.hash = ''; setTimeout(() => document.getElementById('e-t')?.focus(), 60); });
+}
+
+/* ---------- Live : déroulé chronométré du culte ---------- */
+function liveCalc(ev){ const o = ordreOf(ev), starts = []; let acc = toMin(o.debut) ?? 600; o.items.forEach(i => { starts.push(acc); acc += +i.duree||0; }); return {o, L:S.live[ev.id] || {}, starts, end:acc}; }
+function renderLive(){
+  if(!S.loaded) return root.innerHTML = SKEL;
+  const r = route(), today = isoD(new Date());
+  const ev = S.events.find(e => e.id===r.ev) || S.events.filter(e => (e.date||'') >= today).sort((a,b) => a.date.localeCompare(b.date))[0];
+  const back = `<a class="btn sm ghost lnk" href="#${S.admin ? '' : 'services'}">← Quitter le Live</a>`;
+  S.liveAct = null; S.liveEv = ev ? ev.id : null;
+  if(!ev) return root.innerHTML = `<div class="stackf"><div>${back}</div><div class="empty"><h2>Aucun événement à venir</h2></div></div>`;
+  const {o, L, starts, end} = liveCalc(ev), idx = Math.max(0, Math.min(L.idx||0, o.items.length-1)), cur = o.items[idx], nxt = o.items[idx+1];
+  const hm = t => new Date(t).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+  const ctrl = !S.admin ? '' : L.running ? `<div class="row"><button class="btn ghost" data-lv="prev" ${idx ? '' : 'disabled'}>◀ Précédent</button><button class="btn" data-lv="next">${nxt ? 'Suivant ▶' : 'Terminer le culte'}</button><button class="btn ghost del" data-lv="stop">Arrêter</button></div><p class="mute" style="margin:0">Raccourcis clavier : ← et →.</p>`
+    : `<div><button class="btn" data-lv="start" ${o.items.length ? '' : 'disabled'}>${L.endedAt ? 'Relancer depuis le début' : 'Démarrer le culte'}</button></div>`;
+  const idle = L.endedAt ? `<p class="lv-t">Culte terminé à ${esc(hm(L.endedAt))}</p><p class="mute" style="margin:0">Démarré à ${esc(hm(L.startedAt))}, fin prévue ${fromMin(end)}.</p>` : `<p class="lv-t">Début prévu à ${esc(o.debut)}</p><p class="mute" style="margin:0">Le décompte démarre quand la régie lance le culte. Cet écran se met à jour tout seul.</p>`;
+  root.innerHTML = `<div class="stackf">
+    <div class="row" style="justify-content:space-between">${back}<span class="mute">${esc(ev.titre)} · ${esc(fdate(ev.date))}</span><b data-lclock style="font:700 22px Sora,sans-serif;font-variant-numeric:tabular-nums"></b></div>
+    ${!o.items.length ? '<div class="empty"><h2>Ordre du culte non défini</h2><p>Le Live suit l’ordre du culte de l’événement.</p></div>' : `<div class="lv">
+      <section class="lv-now">${L.running && cur ? `<span class="mute">${esc(cur.type)}${cur.resp ? ' · ' + esc(cur.resp) : ''} · prévu à ${fromMin(starts[idx])} pour ${+cur.duree||0} min</span>
+        <p class="lv-t">${esc(cur.titre || cur.type)}</p><div class="lv-big" data-lrem>--:--</div><div class="lv-bar"><i data-lbar></i></div>
+        <p data-ldrift class="mute" style="margin:0"></p><p style="margin:0">${nxt ? `Ensuite : <b>${esc(nxt.titre || nxt.type)}</b>${nxt.resp ? ' · ' + esc(nxt.resp) : ''}` : 'Dernier moment du culte.'}</p>` : idle}
+        ${ctrl}<div id="lv-msg" role="status"></div></section>
+      <section class="panel"><h3>Déroulé</h3><ol class="ordre lv-list">${o.items.map((i, n) => `<li class="${L.running && n===idx ? 'cur' : L.running && n < idx ? 'past' : ''}"><span class="otime">${fromMin(starts[n])}</span><div><b>${esc(i.titre || i.type)}</b><small>${esc(i.type)}${i.resp ? ' · ' + esc(i.resp) : ''} · ${+i.duree||0} min</small></div></li>`).join('')}</ol><p class="mute">Fin prévue à ${fromMin(end)}</p></section></div>`}</div>`;
+  const ref = S.db.doc('live/' + ev.id);
+  const act = async a => { const now = Date.now(); let d;
+    if(a==='start') d = {running:true, idx:0, itemAt:now, startedAt:now, endedAt:null};
+    else if(a==='next') d = nxt ? {...L, running:true, idx:idx+1, itemAt:now} : {...L, running:false, endedAt:now};
+    else if(a==='prev') d = {...L, idx:Math.max(0, idx-1), itemAt:now};
+    else d = {...L, running:false, endedAt:now};
+    try{ await ref.set(d); }catch(e){ const m = document.getElementById('lv-msg'); if(m){ m.className = 'msg err'; m.textContent = 'Commande non enregistrée. Réessayez.'; } } };
+  root.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; act(b.dataset.lv); });
+  if(S.admin && L.running) S.liveAct = act;
+  tickLive();
+}
+function tickLive(){
+  const c = root.querySelector('[data-lclock]'); if(!c) return;
+  c.textContent = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  const rem = root.querySelector('[data-lrem]'), ev = S.events.find(e => e.id===S.liveEv); if(!rem || !ev) return;
+  const {o, L, starts} = liveCalc(ev), idx = Math.max(0, Math.min(L.idx||0, o.items.length-1)), cur = o.items[idx]; if(!cur || !L.running) return;
+  const dur = (+cur.duree||0) * 60, el = Math.max(0, (Date.now() - (L.itemAt || Date.now())) / 1000), left = dur - el;
+  const fmt = x => { x = Math.round(Math.abs(x)); return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`; };
+  rem.textContent = (left < 0 ? '+' : '') + fmt(left); rem.classList.toggle('over', left < 0);
+  const bar = root.querySelector('[data-lbar]'); if(bar){ bar.style.width = (dur ? Math.min(100, el / dur * 100) : 100).toFixed(1) + '%'; bar.style.background = left < 0 ? 'var(--hot)' : ''; }
+  const dr = root.querySelector('[data-ldrift]');
+  if(dr){ const st = new Date(L.itemAt); if(isoD(st) !== ev.date){ dr.textContent = ''; return; }
+    const late = Math.round(st.getHours()*60 + st.getMinutes() + st.getSeconds()/60 - starts[idx] + Math.max(0, -left/60));
+    dr.textContent = late > 0 ? `En retard de ${late} min sur le programme` : late < 0 ? `En avance de ${-late} min sur le programme` : 'À l’heure';
+    dr.style.color = late > 2 ? 'var(--hot)' : ''; }
+}
+setInterval(() => { if(route().view === 'live') tickLive(); }, 1000);
+
+/* ---------- Projection plein écran ---------- */
+function buildSlides(ev){
+  const o = ordreOf(ev), slides = [{t:ev.titre, s:fdate(ev.date), big:true, item:'Ouverture'}];
+  o.items.forEach(i => { const c = i.chantId && S.chants.find(x => x.id===i.chantId), name = i.titre || i.type;
+    if(c){ slides.push({t:c.titre, s:c.auteur || '', big:true, item:c.titre}); lyricSlides(c.contenu).forEach(t => slides.push({t, s:'', item:c.titre})); return; }
+    slides.push({t:name, s:i.titre && i.titre!==i.type ? i.type : '', big:true, item:name});
+    if(i.type==='Lecture biblique' && i.notes) slides.push({t:i.notes, s:name, item:name});
+    if(i.type==='Annonces'){ const lim = Date.now() - 21*864e5; S.annonces.filter(a => a.epingle || (a.at||0) > lim).slice(0,6).forEach(a => slides.push({t:a.titre, s:String(a.texte||'').slice(0,240), item:'Annonces'})); }
+  });
+  return slides;
+}
+function openProj(evId){
+  const ev = S.events.find(e => e.id===evId); if(!ev || S.proj) return;
+  const el = document.createElement('div'); el.id = 'proj'; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Projection');
+  document.body.appendChild(el);
+  S.proj = {el, slides:buildSlides(ev), i:0, black:false};
+  el.onclick = e => { if(e.target.closest('.pj-bar')) return; projGo(e.clientX < innerWidth / 3 ? -1 : 1); };
+  drawProj(); el.focus();
+  try{ const p = el.requestFullscreen?.(); p?.catch?.(() => {}); }catch(e){}
+}
+function drawProj(){
+  const P = S.proj; if(!P) return; const sl = P.slides[P.i];
+  P.el.innerHTML = `<div class="pj-main">${P.black ? '' : `<div class="pj-t ${sl.big ? 'big' : ''}">${esc(sl.t)}</div>${sl.s ? `<div class="pj-s">${esc(sl.s)}</div>` : ''}`}</div>
+    <div class="pj-bar"><span>${P.i+1} / ${P.slides.length} · ${esc(sl.item || '')}</span><span>← → ou clic : naviguer · B : écran noir · Échap : quitter</span><span><button data-pj="black">${P.black ? 'Rallumer' : 'Écran noir'}</button> <button data-pj="close">Fermer</button></span></div>`;
+  P.el.querySelectorAll('[data-pj]').forEach(b => b.onclick = e => { e.stopPropagation(); if(b.dataset.pj==='close') closeProj(); else { P.black = !P.black; drawProj(); } });
+}
+function projGo(d){ const P = S.proj; if(!P) return; P.black = false; P.i = Math.max(0, Math.min(P.slides.length - 1, P.i + d)); drawProj(); }
+function closeProj(){ const P = S.proj; if(!P) return; S.proj = null; P.el.remove(); try{ if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }catch(e){} }
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if(S.proj){
+    if(['ArrowRight','PageDown',' ','Enter'].includes(k)){ e.preventDefault(); projGo(1); }
+    else if(['ArrowLeft','PageUp','Backspace'].includes(k)){ e.preventDefault(); projGo(-1); }
+    else if(k==='Home'){ S.proj.i = 0; drawProj(); }
+    else if(k==='End'){ S.proj.i = S.proj.slides.length - 1; drawProj(); }
+    else if(k==='b' || k==='B' || k==='.'){ S.proj.black = !S.proj.black; drawProj(); }
+    else if(k==='Escape') closeProj();
+    return;
+  }
+  if(e.repeat || !S.liveAct || route().view !== 'live' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+  if(k==='ArrowRight'){ e.preventDefault(); S.liveAct('next'); } else if(k==='ArrowLeft'){ e.preventDefault(); S.liveAct('prev'); }
+});
+
 function render(){
   if(!S.db) return;
-  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-)/.test(a.id||'');
+  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-|h-|a-)/.test(a.id||'');
   if(keep) return;
   const v = route().view;
+  document.body.classList.toggle('stage', v === 'live');
+  if(v !== 'chants') metroStop();
+  if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
   if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'candidature' || (v === 'recrutement' && !S.admin)) renderCand(); else if(v === 'recrutement') renderRecrut(); else if(v === 'formulaire') renderForm(); else if(v === 'services' || !S.admin) renderServices(); else renderAdmin();
+  root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => openProj(b.dataset.proj));
   refreshNames();
 }
 boot().catch(()=>fail("Une erreur est survenue au chargement. Rechargez la page."));
