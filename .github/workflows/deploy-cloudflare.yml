@@ -31,4 +31,4 @@ jobs:
           cache: npm
           cache-dependency-path: cloudflare/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm run deploy
+      - run: npm run deploy:embed

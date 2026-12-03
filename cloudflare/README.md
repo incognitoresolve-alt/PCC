@@ -40,3 +40,6 @@ npm run dev     # http://localhost:8787
 
 100 000 requêtes/jour (Workers), 5 Go et 100 000 écritures/jour (D1). La synchro est adaptative
 (3 s après une activité, jusqu'à 20 s au repos, en pause quand l'onglet est masqué).
+
+## Variante « fichiers embarqués » (déploiement actuel)
+`npm run deploy:embed` embarque `public/` dans le Worker (`dist/entry.js`, `wrangler.embed.toml`) : aucun upload d'assets n'est nécessaire, avec les mêmes en-têtes de sécurité et la même page 404. C'est la méthode utilisée en production et par la CI. `npm run deploy` (assets Cloudflare) reste disponible.
