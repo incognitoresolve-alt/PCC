@@ -1,0 +1,338 @@
+<title>Coordination des événements</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: outil de coordination d'église, sobre et chaleureux
+   IDEA le cahier de régie d'un événement : fiche, notes de réunion, remarques remontées des groupes, rapport final
+   PICTURE la fiche événement vivante : bande violette avec compteurs, puis onglets notes / remarques / rapport
+   COLOUR blanc, encre #1b1a22, violet liturgique #4b2a7b dominant, lilas en surface, rose #c2255c pour l'urgent
+   TYPE Sora 700 + Source Sans 3
+   LAYOUT laptop : colonne événements 300px + fiche ; téléphone : liste puis fiche empilées ; formulaire en une colonne */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121016);--ink:light-dark(#1b1a22,#ece9f3);--mute:light-dark(#5d5868,#a9a3b6);--line:light-dark(#e4e0ec,#2d2936);--surf:light-dark(#f6f3fb,#1b1822);--pri:light-dark(#4b2a7b,#b79cf0);--pri-ink:light-dark(#ffffff,#16101f);--band:light-dark(#4b2a7b,#2a1847);--band-ink:#fff;--hot:light-dark(#c2255c,#ff7aa8);--ok:light-dark(#1f7a4d,#6fd3a0);--warn:light-dark(#a15c00,#f0b35a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:24px}
+h3{font-size:18px}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--band);color:var(--band-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+.top p{margin:.4em 0 0;opacity:.85}
+.wrap{max-width:1240px;margin:0 auto}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px}
+.evlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.evlist button{width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer;display:grid;gap:2px}
+.evlist button[aria-current=true]{border-color:var(--pri);box-shadow:inset 4px 0 0 var(--pri)}
+.evlist b{font-weight:700}
+.evlist small,.mute{color:var(--mute);font-size:14px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input,select,textarea{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:8px;padding:10px 12px;width:100%}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px}
+.stackf{display:grid;gap:12px}
+.btn{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--pri)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px}
+.btn.del{border-color:var(--hot);color:var(--hot);background:transparent}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sheet{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sheet-head{background:var(--band);color:var(--band-ink);padding:22px}
+.sheet-head .mute{color:#fff;opacity:.85}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-top:18px}
+.kpi{background:rgba(255,255,255,.12);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:700 28px/1 Sora,sans-serif}
+.kpi span{font-size:14px;opacity:.9}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto}
+.tabs button{font:600 16px inherit;font-family:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:14px 12px;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--pri);border-color:var(--pri)}
+.pane{padding:20px;display:grid;gap:16px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;background:var(--bg)}
+.item p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surf);border:1px solid var(--line);white-space:nowrap}
+.tag.hot{color:var(--hot);border-color:var(--hot)}
+.tag.warn{color:var(--warn);border-color:var(--warn)}
+.tag.ok{color:var(--ok);border-color:var(--ok)}
+.done p{text-decoration:line-through;color:var(--mute)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--pri)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.rep h3{margin-top:8px}
+.rep ul{margin:6px 0 0;padding-left:1.2em}
+.rep li{margin:4px 0;overflow-wrap:anywhere}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.empty h2{color:var(--ink);margin-bottom:8px}
+.msg{padding:10px 14px;border-radius:8px;font-weight:600}
+.msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.msg.err{background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)}
+.share{display:flex;gap:8px;flex-wrap:wrap}
+.share code{flex:1 1 16em;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;overflow-wrap:anywhere}
+.form{max-width:720px;margin:0 auto}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.skel{height:64px;border-radius:10px;background:linear-gradient(90deg,var(--surf),var(--line),var(--surf));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:8px}
+</style>
+
+<header class="band top"><div class="wrap">
+  <h1 id="h">Coordination des événements</h1>
+  <p id="sub">Notes de coordination, remarques des groupes et rapport complet.</p>
+</div></header>
+
+<main class="band"><div class="wrap" id="root">
+  <div class="stackf"><div class="skel"></div><div class="skel"></div></div>
+</div></main>
+
+<script>
+{
+const SHARE_URL = "https://claude.ai/artifact/21hoQCxpbkEYMzVgrvTgk8";
+const GROUPES = ["Chorale / louange","Jeunesse","Accueil & protocole","Intercession","École du dimanche","Femmes","Hommes","Technique & média","Diaconie","Sécurité","Anciens / conseil","Autre"];
+const CATS = ["Logistique","Accueil","Louange & musique","Son & technique","Programme & horaires","Sécurité","Communication","Restauration","Finances","Prière & spirituel","Autre"];
+const PRIOS = ["Normale","Importante","Urgente"];
+const NTYPES = {decision:"Décision",action:"Action",obs:"Observation"};
+const STATUTS = {nouvelle:"Nouvelle",cours:"En cours",traitee:"Traitée"};
+const MAX_PER_DAY = 20;
+
+const root = document.getElementById('root');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fdate = d => { if(!d) return ''; try{ return new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) }catch(e){ return d } };
+const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) }catch(e){ return '' } };
+const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
+
+const S = { db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'notes', loaded:false, timedOut:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null };
+
+function route(){ const h = location.hash.slice(1); return h.startsWith('formulaire') ? {form:true, ev:h.split('-').slice(1).join('-')||null} : {form:false}; }
+
+async function boot(){
+  const c = window.claude;
+  if(!c?.use){ return fail("Cette page doit être ouverte depuis claude.ai pour enregistrer les données."); }
+  const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
+  if(!db){ return fail("Connectez-vous à claude.ai pour utiliser cet outil. Si vous l'êtes déjà, demandez l'accès au coordinateur."); }
+  S.db = db; S.user = user;
+  S.uid = user ? await user.id() : null;
+  S.admin = user ? await user.canEdit() : false;
+  const t = setTimeout(()=>{ S.timedOut = true; render(); }, 10000);
+  const done = () => { clearTimeout(t); S.timedOut = false; S.loaded = true; render(); };
+  const onErr = e => { clearTimeout(t); S.loaded = true; S.err = e?.code; render(); };
+  db.collection('evenements').onSnapshot(s => { S.events = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')); if(!s.metadata.fromCache) done(); else render(); }, onErr);
+  if(S.uid) db.doc('remarques/'+S.uid).onSnapshot(s => { S.mine = (s.exists && s.data().items) || []; render(); }, ()=>{});
+  if(S.admin){
+    db.collection('notes').onSnapshot(s => { S.notes = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)); render(); }, ()=>{});
+    db.collection('remarques').onSnapshot(s => { S.rems = s.docs.flatMap(d => (d.data().items||[]).map(r => ({...r, owner:d.id, key:d.id+'~'+r.id}))).sort((a,b)=>(b.at||0)-(a.at||0)); render(); }, ()=>{});
+    db.collection('suivi').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); S.suivi = m; render(); }, ()=>{});
+  }
+  window.addEventListener('hashchange', render);
+}
+function fail(m){ root.innerHTML = `<div class="empty"><h2>Accès indisponible</h2><p>${esc(m)}</p></div>`; }
+
+/* ---------- Formulaire public ---------- */
+function renderForm(){
+  const r = route();
+  const open = S.events.filter(e => e.ouvert !== false);
+  const pre = r.ev && open.find(e => e.id === r.ev) ? r.ev : (open.length === 1 ? open[0].id : '');
+  document.getElementById('h').textContent = 'Vos remarques pour l’événement';
+  document.getElementById('sub').textContent = 'Partagez ce que votre groupe a observé ou souhaite signaler. Le coordinateur reçoit chaque remarque.';
+  if(!S.loaded) return root.innerHTML = S.timedOut ? `<div class="msg err">Connexion lente : les données ne sont pas encore disponibles. Réessayez dans un instant.</div>` : `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
+  if(!open.length) return root.innerHTML = `<div class="empty"><h2>Aucun événement ouvert</h2><p>Le formulaire sera disponible dès que le coordinateur ouvrira un événement.</p></div>`;
+  const today = new Date().toISOString().slice(0,10);
+  const sentToday = S.mine.filter(m => new Date(m.at).toISOString().slice(0,10) === today).length;
+  const mineList = S.mine.slice().reverse().slice(0,10);
+  root.innerHTML = `<form class="form stackf panel" id="rf" novalidate>
+    <label>Événement *<select id="r-ev" required><option value="">Choisir…</option>${open.map(e=>`<option value="${esc(e.id)}"${e.id===pre?' selected':''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}</select></label>
+    <div class="grid2">
+      <label>Votre groupe *<select id="r-gr" required><option value="">Choisir…</option>${opts(GROUPES)}</select></label>
+      <label>Catégorie *<select id="r-cat" required>${opts(CATS,'Logistique')}</select></label>
+    </div>
+    <div class="grid2">
+      <label>Priorité<select id="r-pr">${opts(PRIOS,'Normale')}</select></label>
+      <label>Prénom (facultatif)<input id="r-nom" maxlength="60" autocomplete="given-name"></label>
+    </div>
+    <label>Remarque *<textarea id="r-tx" maxlength="1500" required placeholder="Ce qui a bien fonctionné, ce qui manque, ce qu’il faut prévoir…"></textarea></label>
+    <div class="hp" aria-hidden="true"><label>Site web<input id="r-hp" tabindex="-1" autocomplete="off"></label></div>
+    <div id="r-msg" role="status" aria-live="polite"></div>
+    <div class="row"><button class="btn" id="r-go" type="submit">Envoyer la remarque</button><span class="mute">${sentToday}/${MAX_PER_DAY} envoyées aujourd’hui</span></div>
+  </form>
+  ${mineList.length ? `<section class="form stackf" style="margin-top:24px"><h3>Vos remarques envoyées</h3>${mineList.map(m=>`<div class="item"><div class="row"><span class="tag">${esc(m.groupe)}</span><span class="tag">${esc(m.categorie)}</span><span class="mute">${esc(fts(m.at))}</span></div><p>${esc(m.texte)}</p></div>`).join('')}</section>`:''}`;
+  document.getElementById('rf').addEventListener('submit', submitRemark);
+}
+async function submitRemark(ev){
+  ev.preventDefault();
+  const $ = id => document.getElementById(id);
+  const msg = (t, ok) => { $('r-msg').className = 'msg ' + (ok?'ok':'err'); $('r-msg').textContent = t; };
+  const btn = $('r-go'); if(btn.disabled) return;
+  const item = { id:nid('r'), eventId:$('r-ev').value, groupe:$('r-gr').value, categorie:$('r-cat').value, priorite:$('r-pr').value, nom:$('r-nom').value.trim().slice(0,60), texte:$('r-tx').value.trim(), at:Date.now() };
+  if($('r-hp').value){ msg('Merci, votre remarque a été enregistrée.', true); return; }
+  if(!S.events.some(e => e.id===item.eventId && e.ouvert!==false)) return msg('Choisissez un événement ouvert.');
+  if(!GROUPES.includes(item.groupe)) return msg('Indiquez votre groupe.');
+  if(!CATS.includes(item.categorie) || !PRIOS.includes(item.priorite)) return msg('Catégorie ou priorité invalide.');
+  if(item.texte.length < 5) return msg('La remarque doit contenir au moins 5 caractères.');
+  if(!S.uid) return msg('Connectez-vous à claude.ai pour envoyer une remarque.');
+  const today = new Date().toISOString().slice(0,10);
+  if(S.mine.filter(m => new Date(m.at).toISOString().slice(0,10)===today).length >= MAX_PER_DAY) return msg(`Limite de ${MAX_PER_DAY} remarques par jour atteinte.`);
+  btn.disabled = true; btn.textContent = 'Envoi…';
+  try{
+    const items = [...S.mine, item].slice(-300);
+    await S.db.doc('remarques/'+S.uid).set({items, maj:Date.now()});
+    $('r-tx').value = ''; msg('Merci ! Votre remarque a bien été transmise au coordinateur.', true);
+  }catch(e){
+    msg(e?.code==='invalid_argument' ? "Votre accès ne permet pas encore d’envoyer. Demandez au coordinateur l’accès « Contributeur »." : e?.code==='quota_exceeded' ? 'Stockage plein : prévenez le coordinateur.' : 'Envoi impossible pour le moment. Réessayez dans un instant.');
+  }finally{ btn.disabled = false; btn.textContent = 'Envoyer la remarque'; }
+}
+
+/* ---------- Espace coordinateur ---------- */
+function stats(evId){
+  const rems = S.rems.filter(r => r.eventId===evId);
+  const notes = S.notes.filter(n => n.eventId===evId);
+  const st = r => S.suivi[r.key]?.statut || 'nouvelle';
+  const count = (arr, f) => arr.reduce((m,x)=>(m[f(x)]=(m[f(x)]||0)+1,m),{});
+  return { rems, notes, st, byCat:count(rems,r=>r.categorie), byGr:count(rems,r=>r.groupe), byPr:count(rems,r=>r.priorite), bySt:count(rems,st),
+    actions:notes.filter(n=>n.type==='action'), open:notes.filter(n=>n.type==='action'&&!n.fait).length };
+}
+function bars(obj){
+  const e = Object.entries(obj).sort((a,b)=>b[1]-a[1]); const max = Math.max(1,...e.map(x=>x[1]));
+  return e.length ? `<div class="bars">${e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><em>${v}</em></div>`).join('')}</div>` : `<p class="mute">Aucune donnée.</p>`;
+}
+function renderAdmin(){
+  document.getElementById('h').textContent = 'Coordination des événements';
+  document.getElementById('sub').textContent = 'Notes de coordination, remarques des groupes et rapport complet.';
+  if(!S.loaded) return root.innerHTML = S.timedOut ? `<div class="msg err">Connexion lente : données pas encore disponibles.</div>` : `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
+  if(S.sel && !S.events.some(e=>e.id===S.sel)) S.sel = null;
+  if(!S.sel && S.events[0]) S.sel = S.events[0].id;
+  const ev = S.events.find(e=>e.id===S.sel);
+  const side = `<aside class="stackf">
+    <form class="panel stackf" id="ef" novalidate><h3>Nouvel événement</h3>
+      <label>Titre *<input id="e-t" maxlength="100" required placeholder="Culte de Noël"></label>
+      <div class="grid2"><label>Date *<input id="e-d" type="date" required></label><label>Heure<input id="e-h" type="time"></label></div>
+      <label>Lieu<input id="e-l" maxlength="100"></label>
+      <label>Responsable<input id="e-r" maxlength="80"></label>
+      <div id="e-msg" role="status"></div>
+      <button class="btn" id="e-go">Créer l’événement</button>
+    </form>
+    <div class="panel"><h3>Événements (${S.events.length})</h3>
+      ${S.events.length ? `<ul class="evlist">${S.events.map(e=>{const n=S.rems.filter(r=>r.eventId===e.id).length;return `<li><button data-ev="${esc(e.id)}" aria-current="${e.id===S.sel}"><b>${esc(e.titre)}</b><small>${esc(fdate(e.date))}${e.ouvert===false?' · fermé':''}</small><small>${n} remarque${n>1?'s':''}</small></button></li>`}).join('')}</ul>` : `<p class="mute">Aucun événement pour l’instant.</p>`}
+    </div></aside>`;
+  const main = ev ? sheet(ev) : `<div class="panel empty"><h2>Créez votre premier événement</h2><p>Renseignez le titre et la date à gauche. Vous obtiendrez ensuite un lien de formulaire à partager dans les groupes de l’église.</p></div>`;
+  root.innerHTML = `<div class="app">${side}<section>${main}</section></div>`;
+  bindAdmin(ev);
+}
+function shareLink(ev){ return SHARE_URL ? `${SHARE_URL}#formulaire-${ev.id}` : `(lien de l’artefact)#formulaire-${ev.id}`; }
+function sheet(ev){
+  const s = stats(ev.id);
+  const urg = s.rems.filter(r=>r.priorite==='Urgente' && s.st(r)!=='traitee').length;
+  const tabs = [['notes',`Notes (${s.notes.length})`],['rem',`Remarques (${s.rems.length})`],['rapport','Rapport'],['partage','Partager']];
+  return `<article class="sheet">
+    <div class="sheet-head"><div class="row" style="justify-content:space-between"><div><h2>${esc(ev.titre)}</h2>
+      <p class="mute" style="margin:.3em 0 0">${esc(fdate(ev.date))}${ev.heure?' · '+esc(ev.heure):''}${ev.lieu?' · '+esc(ev.lieu):''}${ev.responsable?' · Resp. '+esc(ev.responsable):''}</p></div>
+      <span class="tag" style="background:transparent;color:#fff">${ev.ouvert===false?'Formulaire fermé':'Formulaire ouvert'}</span></div>
+      <div class="kpis"><div class="kpi"><b>${s.rems.length}</b><span>remarques</span></div><div class="kpi"><b>${Object.keys(s.byGr).length}</b><span>groupes</span></div><div class="kpi"><b>${urg}</b><span>urgences ouvertes</span></div><div class="kpi"><b>${s.open}</b><span>actions à faire</span></div></div>
+    </div>
+    <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}</div>
+    <div class="pane">${S.tab==='notes'?paneNotes(ev,s):S.tab==='rem'?paneRem(s):S.tab==='rapport'?paneRep(ev,s):panePartage(ev)}</div>
+  </article>`;
+}
+function paneNotes(ev,s){
+  return `<form class="stackf" id="nf" novalidate>
+    <div class="grid2"><label>Type<select id="n-ty">${Object.entries(NTYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+    <label>Qui (pour une action)<input id="n-qui" maxlength="80"></label><label>Échéance<input id="n-ech" type="date"></label></div>
+    <label>Note *<textarea id="n-tx" maxlength="2000" placeholder="Ex. Prévoir 40 chaises supplémentaires dans le hall"></textarea></label>
+    <div id="n-msg" role="status"></div><div><button class="btn" id="n-go">Ajouter la note</button></div></form>
+    ${s.notes.length ? s.notes.slice().reverse().map(n=>`<div class="item ${n.fait?'done':''}"><div class="row"><span class="tag ${n.type==='decision'?'ok':n.type==='action'?'warn':''}">${NTYPES[n.type]||'Note'}</span>${n.qui?`<span class="mute">${esc(n.qui)}</span>`:''}${n.ech?`<span class="mute">avant le ${esc(fdate(n.ech))}</span>`:''}<span class="mute">${esc(fts(n.at))}</span></div><p>${esc(n.texte)}</p>
+      <div class="row">${n.type==='action'?`<button class="btn sm ghost" data-fait="${esc(n.id)}">${n.fait?'Rouvrir':'Marquer fait'}</button>`:''}${delBtn('note',n.id)}</div></div>`).join('') : `<p class="empty">Aucune note. Consignez décisions, actions et observations au fil des réunions.</p>`}`;
+}
+function delBtn(kind,id){ const k = kind+':'+id; return S.confirm===k ? `<span class="mute">Supprimer ?</span><button class="btn sm del" data-delok="${esc(k)}">Oui, supprimer</button><button class="btn sm ghost" data-delno>Annuler</button>` : `<button class="btn sm ghost" data-del="${esc(k)}">Supprimer</button>`; }
+function paneRem(s){
+  const f = S.f;
+  const list = s.rems.filter(r=>(!f.cat||r.categorie===f.cat)&&(!f.prio||r.priorite===f.prio)&&(!f.groupe||r.groupe===f.groupe)&&(!f.statut||s.st(r)===f.statut));
+  const sel = (id,arr,v,lab) => `<label>${lab}<select data-f="${id}"><option value="">Tous</option>${arr.map(x=>`<option value="${esc(Array.isArray(x)?x[0]:x)}"${(Array.isArray(x)?x[0]:x)===v?' selected':''}>${esc(Array.isArray(x)?x[1]:x)}</option>`).join('')}</select></label>`;
+  return `<div class="filters">${sel('groupe',GROUPES,f.groupe,'Groupe')}${sel('cat',CATS,f.cat,'Catégorie')}${sel('prio',PRIOS,f.prio,'Priorité')}${sel('statut',Object.entries(STATUTS),f.statut,'Statut')}</div>
+  ${list.length ? list.map(r=>{const st=s.st(r);return `<div class="item"><div class="row"><span class="tag ${r.priorite==='Urgente'?'hot':r.priorite==='Importante'?'warn':''}">${esc(r.priorite)}</span><span class="tag">${esc(r.groupe)}</span><span class="tag">${esc(r.categorie)}</span><span class="mute">${r.nom?esc(r.nom)+' · ':''}${esc(fts(r.at))}</span></div><p>${esc(r.texte)}</p>
+    <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:400">Statut<select data-st="${esc(r.key)}" style="width:auto">${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select></label>${delBtn('rem',r.key)}</div></div>`}).join('') : `<p class="empty">${s.rems.length?'Aucune remarque ne correspond à ces filtres.':'Aucune remarque reçue. Partagez le lien du formulaire dans les groupes.'}</p>`}`;
+}
+function reportMd(ev,s){
+  const L = [], ls = (o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`- ${k} : ${v}`);
+  L.push(`# Rapport — ${ev.titre}`, '', `- Date : ${fdate(ev.date)}${ev.heure?' à '+ev.heure:''}`, ev.lieu?`- Lieu : ${ev.lieu}`:'', ev.responsable?`- Responsable : ${ev.responsable}`:'', `- Rapport généré le ${new Date().toLocaleString('fr-FR')}`, '');
+  L.push('## Synthèse', `- ${s.rems.length} remarque(s) reçue(s) de ${Object.keys(s.byGr).length} groupe(s)`, `- ${s.bySt.traitee||0} traitée(s), ${s.bySt.cours||0} en cours, ${s.bySt.nouvelle||0} nouvelle(s)`, `- ${s.actions.length} action(s), dont ${s.open} à faire`, '');
+  L.push('## Décisions', ...(s.notes.filter(n=>n.type==='decision').map(n=>`- ${n.texte}`)), '');
+  L.push('## Actions', ...(s.actions.map(n=>`- [${n.fait?'x':' '}] ${n.texte}${n.qui?' — '+n.qui:''}${n.ech?' (avant le '+fdate(n.ech)+')':''}`)), '');
+  L.push('## Observations', ...(s.notes.filter(n=>n.type==='obs').map(n=>`- ${n.texte}`)), '');
+  L.push('## Remarques par catégorie', ...ls(s.byCat), '', '## Remarques par groupe', ...ls(s.byGr), '', '## Remarques par priorité', ...ls(s.byPr), '');
+  L.push('## Détail des remarques');
+  CATS.forEach(c=>{ const rs = s.rems.filter(r=>r.categorie===c); if(rs.length){ L.push('', `### ${c}`, ...rs.map(r=>`- [${r.priorite}] (${r.groupe}${r.nom?', '+r.nom:''} · ${STATUTS[s.st(r)]}) ${r.texte.replace(/\n+/g,' ')}`)); } });
+  return L.filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n');
+}
+function paneRep(ev,s){
+  const sec = (t, arr, f) => `<h3>${t}</h3>${arr.length?`<ul>${arr.map(f).join('')}</ul>`:'<p class="mute">Rien à signaler.</p>'}`;
+  const urg = s.rems.filter(r=>r.priorite==='Urgente');
+  return `<div class="row"><button class="btn" id="dl-md">Télécharger (.md)</button><button class="btn ghost" id="dl-html">Télécharger (.html imprimable)</button><button class="btn ghost" id="cp">Copier le texte</button><span id="rep-msg" class="mute" role="status"></span></div>
+  <div class="rep stackf">
+    <p><b>${s.rems.length} remarques</b> reçues de <b>${Object.keys(s.byGr).length} groupes</b> · ${s.bySt.traitee||0} traitées · ${s.actions.length} actions dont ${s.open} à faire.</p>
+    ${sec('Points urgents', urg, r=>`<li><b>${esc(r.groupe)}</b> · ${esc(r.categorie)} · ${esc(STATUTS[s.st(r)])} : ${esc(r.texte)}</li>`)}
+    ${sec('Décisions', s.notes.filter(n=>n.type==='decision'), n=>`<li>${esc(n.texte)}</li>`)}
+    ${sec('Actions', s.actions, n=>`<li>${n.fait?'✓ ':''}${esc(n.texte)}${n.qui?` — <b>${esc(n.qui)}</b>`:''}${n.ech?` · avant le ${esc(fdate(n.ech))}`:''}</li>`)}
+    ${sec('Observations', s.notes.filter(n=>n.type==='obs'), n=>`<li>${esc(n.texte)}</li>`)}
+    <div class="grid2"><div><h3>Par catégorie</h3>${bars(s.byCat)}</div><div><h3>Par groupe</h3>${bars(s.byGr)}</div></div>
+    <h3>Toutes les remarques</h3>${CATS.map(c=>{const rs=s.rems.filter(r=>r.categorie===c);return rs.length?`<h3 style="font-size:16px">${esc(c)} (${rs.length})</h3><ul>${rs.map(r=>`<li>[${esc(r.priorite)}] <b>${esc(r.groupe)}</b>${r.nom?' ('+esc(r.nom)+')':''} : ${esc(r.texte)}</li>`).join('')}</ul>`:''}).join('') || '<p class="mute">Aucune remarque.</p>'}
+  </div>`;
+}
+function panePartage(ev){
+  return `<h3>Lien du formulaire pour cet événement</h3>
+  <p class="mute">Diffusez ce lien dans les groupes (WhatsApp, e-mail…). Les membres arrivent directement sur le formulaire, sans voir vos notes ni les remarques des autres.</p>
+  <div class="share"><code id="lnk">${esc(shareLink(ev))}</code><button class="btn" id="cp-l">Copier le lien</button></div><span id="l-msg" class="mute" role="status"></span>
+  <p class="mute">Accès requis : chaque membre doit avoir un compte claude.ai et le niveau « Contributeur » (menu Partager de cet artefact).</p>
+  <div class="row"><button class="btn ghost" data-toggle>${ev.ouvert===false?'Rouvrir le formulaire':'Fermer le formulaire'}</button>${delBtn('ev',ev.id)}</div>`;
+}
+async function save(fn, msgEl){ try{ await fn(); return true }catch(e){ if(msgEl){ msgEl.className='msg err'; msgEl.textContent = e?.code==='quota_exceeded'?'Stockage plein : supprimez d’anciens éléments.':'Enregistrement impossible. Réessayez.'; } return false } }
+function bindAdmin(ev){
+  const $ = id => document.getElementById(id);
+  root.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{ S.sel=b.dataset.ev; S.confirm=null; render(); });
+  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.tab; S.confirm=null; render(); });
+  $('ef').onsubmit = async e => { e.preventDefault(); const b=$('e-go'); if(b.disabled) return;
+    const d = {titre:$('e-t').value.trim().slice(0,100), date:$('e-d').value, heure:$('e-h').value, lieu:$('e-l').value.trim().slice(0,100), responsable:$('e-r').value.trim().slice(0,80), ouvert:true, at:Date.now()};
+    if(d.titre.length<2 || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)){ $('e-msg').className='msg err'; $('e-msg').textContent='Titre et date obligatoires.'; return; }
+    b.disabled=true; const id=nid('ev'); if(await save(()=>S.db.doc('evenements/'+id).set(d), $('e-msg'))){ S.sel=id; S.tab='partage'; } b.disabled=false; };
+  root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ S.confirm=b.dataset.del; render(); });
+  root.querySelectorAll('[data-delno]').forEach(b=>b.onclick=()=>{ S.confirm=null; render(); });
+  root.querySelectorAll('[data-delok]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const [k,...rest]=b.dataset.delok.split(':'); const id=rest.join(':'); S.confirm=null;
+    if(k==='note') await save(()=>S.db.doc('notes/'+id).delete());
+    if(k==='ev') await save(()=>S.db.doc('evenements/'+id).delete());
+    if(k==='rem'){ const [owner,rid]=id.split('~'); const snap=await S.db.doc('remarques/'+owner).get(); if(snap.exists){ await save(()=>S.db.doc('remarques/'+owner).set({...snap.data(), items:(snap.data().items||[]).filter(x=>x.id!==rid)})); } }
+    render(); });
+  if(!ev) return;
+  const nf=$('nf'); if(nf) nf.onsubmit = async e => { e.preventDefault(); const b=$('n-go'); if(b.disabled) return; const t=$('n-tx').value.trim();
+    if(t.length<2){ $('n-msg').className='msg err'; $('n-msg').textContent='Écrivez la note.'; return; }
+    const ty=$('n-ty').value; b.disabled=true;
+    if(await save(()=>S.db.doc('notes/'+nid('n')).set({eventId:ev.id, type:NTYPES[ty]?ty:'obs', texte:t.slice(0,2000), qui:$('n-qui').value.trim().slice(0,80), ech:$('n-ech').value, fait:false, at:Date.now()}), $('n-msg'))) $('n-tx').value='';
+    b.disabled=false; };
+  root.querySelectorAll('[data-fait]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const n=S.notes.find(x=>x.id===b.dataset.fait); if(n) await save(()=>S.db.doc('notes/'+n.id).update({fait:!n.fait})); });
+  root.querySelectorAll('[data-f]').forEach(s=>s.onchange=()=>{ S.f[s.dataset.f]=s.value; render(); });
+  root.querySelectorAll('[data-st]').forEach(s=>s.onchange=async()=>{ s.disabled=true; await save(()=>S.db.doc('suivi/'+s.dataset.st).set({statut:STATUTS[s.value]?s.value:'nouvelle', at:Date.now()})); s.disabled=false; });
+  const tg=root.querySelector('[data-toggle]'); if(tg) tg.onclick=async()=>{ tg.disabled=true; await save(()=>S.db.doc('evenements/'+ev.id).update({ouvert:ev.ouvert===false})); };
+  const copy = async (txt, el) => { try{ await navigator.clipboard.writeText(txt); el.textContent='Copié.' }catch(e){ el.textContent='Copie impossible : sélectionnez le texte manuellement.' } };
+  if($('cp-l')) $('cp-l').onclick=()=>copy($('lnk').textContent, $('l-msg'));
+  if($('dl-md')){
+    const s=stats(ev.id), md=reportMd(ev,s), name='rapport-'+(ev.date||'')+'-'+ev.titre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+    const dl = async (filename, data) => { const m=$('rep-msg'); try{ const d=await claude.use('downloads'); if(!d){ m.textContent='Téléchargement indisponible ici : utilisez « Copier le texte ».'; return; } await d.save({filename, data}); m.textContent='Rapport enregistré.'; }catch(e){ m.textContent = e?.code==='declined'?'Téléchargement annulé.':'Téléchargement impossible : utilisez « Copier le texte ».'; } };
+    $('dl-md').onclick=()=>dl(name+'.md', md);
+    $('dl-html').onclick=()=>dl(name+'.html', `<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc('Rapport — '+ev.titre)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#1b1a22}h1,h2{color:#4b2a7b}</style><body>${root.querySelector('.rep').innerHTML.replace(/<h3/g,'<h2').replace(/<\/h3>/g,'</h2>').replace(/<p><b>/,`<h1>${esc('Rapport — '+ev.titre)}</h1><p>${esc(fdate(ev.date))}${ev.lieu?' · '+esc(ev.lieu):''}</p><p><b>`)}</body></html>`);
+    $('cp').onclick=()=>copy(md, $('rep-msg'));
+  }
+}
+function render(){
+  if(!S.db) return;
+  const keep = document.activeElement && document.activeElement.id && /^(r-|e-|n-)/.test(document.activeElement.id);
+  if(keep) return;
+  route().form || !S.admin ? renderForm() : renderAdmin();
+}
+boot().catch(()=>fail("Une erreur est survenue au chargement. Rechargez la page."));
+}
+</script>
