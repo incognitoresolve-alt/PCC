@@ -1,0 +1,14 @@
+{
+  "name": "pcc-coordination",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && wrangler d1 migrations apply pcc-db --local && wrangler dev",
+    "deploy": "node scripts/build.mjs && wrangler d1 migrations apply pcc-db --remote && wrangler deploy",
+    "deploy:embed": "node scripts/build.mjs && node scripts/embed.mjs && wrangler d1 migrations apply pcc-db --remote && wrangler deploy -c wrangler.embed.toml"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}
