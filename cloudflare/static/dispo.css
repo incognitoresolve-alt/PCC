@@ -1,0 +1,14 @@
+.band{background:var(--band);color:var(--band-ink);padding:28px 0 24px}
+.band h1{font-size:clamp(26px,6vw,40px)}
+.band p{margin:6px 0 0;opacity:.85}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+main.wrap{padding-top:20px;padding-bottom:24px}
+.month{display:grid;gap:8px}
+.month-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.month-h h2{font-size:20px;text-transform:capitalize}
+.slot b{display:inline-block}.slot b::first-letter{text-transform:uppercase}
+.send{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.done{text-align:center;padding:32px 16px}
+.done h2{margin-bottom:8px}
+@media (max-width:520px){.slot{grid-template-columns:1fr}.seg button{flex:1}}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}

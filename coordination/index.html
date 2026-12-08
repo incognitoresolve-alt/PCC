@@ -272,7 +272,7 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
+const S = { inv:null, invNew:null, invNom:'', invMois:'3', minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
 try{ S.latin = localStorage.getItem('pcc-latin')==='1'; }catch(e){}
 
 function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live|debriefing|minuteur)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
@@ -659,6 +659,58 @@ function slots(){
   S.events.filter(e => (e.date||'') >= t && new Date(e.date+'T12:00').getDay()!==0).forEach(e => out.push({key:'ev-'+e.id, date:e.date, title:e.titre+(e.heure?' · '+e.heure:''), sub:fdate(e.date)}));
   return out.sort((a,b) => a.date.localeCompare(b.date));
 }
+/* ---------- Liens personnels de disponibilités (Cloudflare) ---------- */
+const INV_ON = () => S.admin && typeof window.PCC_API === 'function';
+const tsD = ts => new Date(ts).toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
+async function invLoad(){ if(S.invLoading) return; S.invLoading = true; try{ S.inv = (await window.PCC_API('invites')).invites; }catch(e){ S.inv = {err:e.message}; } S.invLoading = false; render(); }
+function invStatus(i){
+  if(i.revoked) return '<span class="tag">Révoqué</span>';
+  if(i.used) return `<span class="tag ok">Rempli le ${esc(tsD(i.used))}</span>`;
+  if(i.exp < Date.now()) return '<span class="tag hot">Expiré</span>';
+  return `<span class="tag warn">En attente · expire le ${esc(tsD(i.exp))}</span>`;
+}
+function invPanel(){
+  if(!INV_ON()) return '';
+  if(S.inv === null) invLoad();
+  const N = S.invNew, list = Array.isArray(S.inv) ? S.inv : [];
+  const msgTxt = N ? `Bonjour ${N.nom}, voici ton lien personnel pour indiquer tes disponibilités des dimanches (PCC). Il ne fonctionne qu’une fois : ${N.url}` : '';
+  return `<section class="panel stackf" aria-labelledby="inv-t"><h2 id="inv-t">Liens personnels</h2>
+    <p class="mute" style="margin:0">Un lien unique par membre, utilisable une seule fois et valable 30 jours. La personne indique ses disponibilités pour chaque dimanche de la période, sans créer de compte. Ses réponses apparaissent dans la vue d’équipe.</p>
+    <div class="grid2"><label>Nom du membre *<input id="d-inv-nom" maxlength="60" value="${esc(S.invNom)}" autocomplete="off"></label>
+      <label>Période<select id="d-inv-mois">${[['1','Ce mois-ci'],['2','2 mois'],['3','3 mois'],['6','6 mois']].map(([v,l]) => `<option value="${v}"${S.invMois===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+    <div class="row"><button class="btn sm" id="d-inv-go">Générer le lien</button><span id="d-inv-msg" role="status"></span></div>
+    ${N ? `<div class="item" style="border-color:var(--pri)"><b>Lien pour ${esc(N.nom)}</b>
+      <input id="d-inv-url" readonly value="${esc(N.url)}" aria-label="Lien personnel">
+      <p class="mute" style="margin:0">À envoyer uniquement à cette personne. Il ne sera plus affiché ensuite ; en cas de perte, générez un nouveau lien.</p>
+      <div class="row"><button class="btn sm" id="d-inv-cp">Copier le lien</button>${extLink(wa(msgTxt), 'Envoyer sur WhatsApp')}<button class="btn ghost sm" id="d-inv-x">Fermer</button><span id="d-inv-cpm" role="status" class="mute"></span></div></div>` : ''}
+    ${S.inv && S.inv.err ? `<div class="msg err">${esc(S.inv.err)}</div>` : S.inv === null ? '<div class="skel"></div>' : list.length ? `<div class="stackf">${list.map(i => `<div class="item"><div class="row" style="justify-content:space-between"><div><b>${esc(i.nom)}</b> ${invStatus(i)}<br><small class="mute">${i.dates.length} dimanche(s) · créé le ${esc(tsD(i.created))}</small></div>
+      <div class="row">${!i.used && !i.revoked && i.exp > Date.now() ? `<button class="btn ghost sm" data-inv="revoke|${i.id}">Révoquer</button>` : ''}<button class="btn ghost sm" data-inv="renew|${i.id}">Nouveau lien</button><button class="btn ghost sm" data-inv="delete|${i.id}">Supprimer</button></div></div></div>`).join('')}</div>` : '<p class="mute" style="margin:0">Aucun lien généré pour l’instant.</p>'}
+  </section>`;
+}
+function bindInv(){
+  if(!INV_ON()) return;
+  const $ = id => document.getElementById(id), m = (t, ok) => { const e = $('d-inv-msg'); e.className = ok ? 'mute' : 'msg err'; e.textContent = t; };
+  const done = (r, nom) => { S.invNew = {nom, url: location.origin + '/dispo#' + r.token}; S.inv = null; };
+  $('d-inv-nom').oninput = e => { S.invNom = e.target.value; };
+  $('d-inv-mois').onchange = e => { S.invMois = e.target.value; };
+  $('d-inv-go').onclick = async () => {
+    const nom = $('d-inv-nom').value.trim(), b = $('d-inv-go');
+    if(nom.length < 2){ m('Indiquez le nom du membre (2 caractères minimum).'); $('d-inv-nom').focus(); return; }
+    b.disabled = true;
+    try{ done(await window.PCC_API('invites/create', {nom, mois:S.invMois}), nom); S.invNom = ''; render(); }
+    catch(e){ m(e.message); b.disabled = false; }
+  };
+  if($('d-inv-cp')) $('d-inv-cp').onclick = async () => { try{ await navigator.clipboard.writeText(S.invNew.url); $('d-inv-cpm').textContent = 'Copié.'; }catch(e){ $('d-inv-url').select(); $('d-inv-cpm').textContent = 'Copie impossible : le lien est sélectionné, copiez-le manuellement.'; } };
+  if($('d-inv-x')) $('d-inv-x').onclick = () => { S.invNew = null; render(); };
+  root.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => {
+    const [a, id] = b.dataset.inv.split('|'), it = (S.inv||[]).find(x => x.id===id);
+    if(a==='delete' && !confirm(`Supprimer le lien de ${it?.nom||'ce membre'} et ses disponibilités ?`)) return;
+    if(a==='renew' && !confirm(`Générer un nouveau lien pour ${it?.nom||'ce membre'} ? L’ancien ne fonctionnera plus.`)) return;
+    b.disabled = true;
+    try{ const r = await window.PCC_API('invites/'+a, {id, mois:S.invMois}); if(a==='renew') done(r, it?.nom||''); else S.inv = null; render(); }
+    catch(e){ m(e.message); b.disabled = false; }
+  });
+}
 function renderDispos(){
   document.getElementById('h').textContent = 'Disponibilités PCC';
   document.getElementById('sub').textContent = 'Indiquez pour chaque dimanche et chaque événement de semaine si vous pouvez servir.';
@@ -673,7 +725,8 @@ function renderDispos(){
     <div class="slots">${sl.map(x => { const by = v => S.dispos.filter(d => d.items?.[x.key]===v), o = by('oui'), p = by('peut'), n = by('non');
       return `<div class="slot team"><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div><div><div class="row" style="gap:6px"><span class="tag ok">${o.length} disponible${o.length>1?'s':''}</span><span class="tag warn">${p.length} peut-être</span><span class="tag">${n.length} indisponible${n.length>1?'s':''}</span></div><small>${o.length?who(o):'Personne de confirmé'}${p.length?' · peut-être : '+who(p):''}</small></div></div>`; }).join('')}</div>
     ${S.dispos.some(d=>d.com) ? `<details><summary class="mute">Précisions des membres</summary><ul>${S.dispos.filter(d=>d.com).map(d => `<li><b>${esc(d.nom||'Membre')}</b> : ${esc(d.com)}</li>`).join('')}</ul></details>` : ''}</section>`;
-  root.innerHTML = nav('dispos') + `<div class="stackf">${mine}${team}</div>`;
+  root.innerHTML = nav('dispos') + `<div class="stackf">${invPanel()}${mine}${team}</div>`;
+  bindInv();
   const $ = id => document.getElementById(id), msg = (t, ok) => { $('d-msg').className = ok ? 'mute' : 'msg err'; $('d-msg').textContent = t; };
   const save = async patch => {
     const nom = $('d-nom').value.trim();

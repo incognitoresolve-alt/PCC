@@ -25,6 +25,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(cf, 'static'), out, { recursive: true });
 writeFileSync(join(out, 'app.js'), appJs);
+writeFileSync(join(out, 'app.css'), style.replace(/^<style>|<\/style>$/g, '').trim() + '\n'); // réutilisé par dispo.html
 const shim = readFileSync(join(out, 'shim.js'), 'utf8');
 const cfcss = readFileSync(join(out, 'cf.css'), 'utf8');
 

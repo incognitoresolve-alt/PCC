@@ -30,6 +30,7 @@
       throw e;
     } finally { clearTimeout(t); }
   }
+  window.PCC_API = api; // utilisé par l'application pour les liens personnels (Cloudflare uniquement)
   const appErr = e => { const x = new Error(e.message); x.code = CODE_MAP[e.code] || e.code; return x; };
 
   /* ---------------- base de données synchronisée ---------------- */
