@@ -1,0 +1,412 @@
+/**
+ * PCC — API Cloudflare Worker + D1.
+ * Fournit la base partagée (docs + synchro), les comptes et les droits
+ * utilisés par l'application (coordination/index.html) via public/shim.js.
+ * Fail-closed : toute requête non authentifiée ou non autorisée est refusée.
+ */
+
+// Règles d'accès (miroir des règles de l'artefact). Niveaux : view < interact < admin.
+const RULES = [
+  { path: '', read: 'view', write: 'admin' },
+  { path: 'notes', read: 'admin', write: 'admin' },
+  { path: 'suivi', read: 'admin', write: 'admin' },
+  { path: 'remarques', read: 'admin', write: 'admin' },
+  { path: 'remarques/{self}', read: 'interact', write: 'interact' },
+  { path: 'checks', read: 'interact', write: 'interact' },
+  { path: 'dispos', read: 'interact', write: 'admin' },
+  { path: 'dispos/{self}', read: 'interact', write: 'interact' },
+  { path: 'candidatures', read: 'admin', write: 'admin' },
+  { path: 'candidatures/{self}', read: 'interact', write: 'interact' },
+  { path: 'confirm', read: 'interact', write: 'admin' },
+  { path: 'confirm/{self}', read: 'interact', write: 'interact' },
+  { path: 'lus', read: 'admin', write: 'admin' },
+  { path: 'lus/{self}', read: 'interact', write: 'interact' },
+  { path: 'debriefs', read: 'admin', write: 'admin' },
+  { path: 'todofait', read: 'admin', write: 'admin' },
+  { path: 'todofait/{self}', read: 'interact', write: 'interact' },
+].map(r => ({ ...r, seg: r.path ? r.path.split('/') : [] }));
+const LV = { view: 1, interact: 2, admin: 3 };
+const SELF_COLLECTIONS = ['remarques', 'dispos', 'candidatures', 'confirm', 'lus', 'todofait'];
+
+const SESSION_DAYS = 30;
+const MAX_DOC = 900_000;
+const MAX_BODY = 1_000_000;
+const PAGE = 500;
+const PBKDF2_ITER = 100_000;
+const COOKIE = '__Host-pcc';
+const enc = new TextEncoder();
+
+/* ---------------- utilitaires ---------------- */
+class HttpError extends Error {
+  constructor(status, code, msg) { super(msg || code); this.status = status; this.code = code; }
+}
+const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
+  status,
+  headers: {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
+    ...extra,
+  },
+});
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, '0')).join('');
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const sha256 = async s => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))));
+function safeEq(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a[i] ^ b[i];
+  return r === 0;
+}
+const safeEqStr = (a, b) => safeEq(enc.encode(String(a)), enc.encode(String(b)));
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const str = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max;
+
+/* ---------------- mots de passe ---------------- */
+async function pbkdf2(pw, salt, iter = PBKDF2_ITER) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, 256));
+}
+async function hashPw(pw) {
+  const salt = rand(16);
+  return `pbkdf2$${PBKDF2_ITER}$${b64(salt)}$${b64(await pbkdf2(pw, salt))}`;
+}
+const DUMMY = 'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+async function checkPw(pw, stored) {
+  const [, it, s, h] = (stored || DUMMY).split('$');
+  const got = await pbkdf2(pw, unb64(s), +it);
+  return safeEq(got, unb64(h)) && !!stored;
+}
+
+/* ---------------- TOTP (RFC 6238) ---------------- */
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function b32enc(bytes) {
+  let bits = 0, val = 0, out = '';
+  for (const b of bytes) {
+    val = ((val << 8) | b) & 0xffff; bits += 8;
+    while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+function b32dec(s) {
+  let bits = 0, val = 0; const out = [];
+  for (const c of s.toUpperCase()) {
+    const i = B32.indexOf(c); if (i < 0) continue;
+    val = ((val << 5) | i) & 0xffff; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return new Uint8Array(out);
+}
+async function hotp(secret, counter) {
+  const key = await crypto.subtle.importKey('raw', b32dec(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const msg = new ArrayBuffer(8); const dv = new DataView(msg);
+  dv.setUint32(0, Math.floor(counter / 2 ** 32)); dv.setUint32(4, counter >>> 0);
+  const h = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg));
+  const o = h[19] & 15;
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(n % 1e6).padStart(6, '0');
+}
+/** Renvoie le pas utilisé si le code est valide (fenêtre ±1, anti-rejeu), sinon 0. */
+async function checkTotp(secret, code, last) {
+  if (!/^\d{6}$/.test(String(code || ''))) return 0;
+  const cur = Math.floor(Date.now() / 30000);
+  for (const st of [cur - 1, cur, cur + 1]) {
+    if (st > last && safeEqStr(await hotp(secret, st), code)) return st;
+  }
+  return 0;
+}
+
+/* ---------------- limitation de débit ---------------- */
+async function limit(env, key, max, winMs) {
+  const now = Date.now(), w = Math.floor(now / winMs);
+  const k = (await sha256(key)).slice(0, 32) + ':' + w;
+  const r = await env.DB.prepare(
+    'INSERT INTO rl(k,n,exp) VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n'
+  ).bind(k, (w + 1) * winMs).first();
+  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM rl WHERE exp < ?1').bind(now).run();
+  if (r.n > max) throw new HttpError(429, 'rate_limited', 'Trop de tentatives. Patientez quelques minutes.');
+}
+const ipOf = req => req.headers.get('cf-connecting-ip') || 'local';
+
+/* ---------------- sessions ---------------- */
+function readCookie(req) {
+  const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([A-Za-z0-9_-]{20,})'));
+  return m ? m[1] : null;
+}
+const cookieHeader = (tok, maxAge) =>
+  `${COOKIE}=${tok}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${maxAge}`;
+async function newSession(env, uid) {
+  const tok = b64(rand(32)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  await env.DB.prepare('INSERT INTO sessions(h,uid,exp) VALUES(?1,?2,?3)')
+    .bind(await sha256(tok), uid, Date.now() + SESSION_DAYS * 864e5).run();
+  if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM sessions WHERE exp < ?1').bind(Date.now()).run();
+  return cookieHeader(tok, SESSION_DAYS * 86400);
+}
+async function currentUser(req, env) {
+  const tok = readCookie(req); if (!tok) return null;
+  const u = await env.DB.prepare(
+    'SELECT u.* FROM sessions s JOIN users u ON u.id = s.uid WHERE s.h = ?1 AND s.exp > ?2 AND u.disabled = 0'
+  ).bind(await sha256(tok), Date.now()).first();
+  if (!u) return null;
+  u.level = u.role === 'admin' && u.totp ? 'admin' : 'interact'; // responsable effectif seulement avec 2FA
+  return u;
+}
+const publicUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, admin: u.level === 'admin', totp: !!u.totp });
+
+/* ---------------- droits ---------------- */
+const SEG = /^[A-Za-z0-9_~-]{1,128}$/;
+const validPath = p => typeof p === 'string' && p.split('/').length === 2 && p.split('/').every(s => SEG.test(s));
+const validCol = c => typeof c === 'string' && SEG.test(c);
+function ruleFor(path, uid) {
+  const seg = path.split('/');
+  let best = RULES[0];
+  for (const r of RULES) {
+    if (!r.seg.length || r.seg.length > seg.length || r.seg.length < best.seg.length) continue;
+    const ok = r.seg.every((s, i) => (s === '{self}' ? !!uid && seg[i] === uid : s === seg[i]));
+    if (ok) best = r;
+  }
+  return best;
+}
+const can = (u, path, op) => LV[u.level] >= LV[ruleFor(path, u.id)[op]];
+
+/* ---------------- documents ---------------- */
+const UPSERT = 'INSERT INTO docs(path,data,seq) VALUES(?1,?2,(SELECT COALESCE(MAX(seq),0)+1 FROM docs)) ' +
+  'ON CONFLICT(path) DO UPDATE SET data=excluded.data, seq=excluded.seq';
+function merge(a, b) {
+  for (const k of Object.keys(b)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (isObj(b[k]) && isObj(a[k])) merge(a[k], b[k]); else a[k] = b[k];
+  }
+  return a;
+}
+function serialize(data) {
+  if (!isObj(data)) throw new HttpError(400, 'invalid_argument', 'Document invalide.');
+  const s = JSON.stringify(data);
+  if (s.length > MAX_DOC) throw new HttpError(413, 'quota_exceeded', 'Document trop volumineux.');
+  return s;
+}
+async function writeDoc(env, u, { op, path, data }) {
+  if (!validPath(path)) throw new HttpError(400, 'invalid_argument', 'Chemin invalide.');
+  if (!can(u, path, 'write')) throw new HttpError(403, 'permission_denied', 'Accès refusé.');
+  if (op === 'delete') { await env.DB.prepare(UPSERT).bind(path, null).run(); return { ok: true }; }
+  if (op === 'set') { await env.DB.prepare(UPSERT).bind(path, serialize(data)).run(); return { data }; }
+  if (op === 'update') {
+    if (!isObj(data)) throw new HttpError(400, 'invalid_argument', 'Document invalide.');
+    for (let i = 0; i < 6; i++) { // concurrence optimiste
+      const row = await env.DB.prepare('SELECT data, seq FROM docs WHERE path = ?1').bind(path).first();
+      if (!row || row.data === null) throw new HttpError(404, 'not_found', 'Document absent.');
+      const merged = merge(JSON.parse(row.data), data);
+      const r = await env.DB.prepare(
+        'UPDATE docs SET data = ?1, seq = (SELECT MAX(seq)+1 FROM docs) WHERE path = ?2 AND seq = ?3'
+      ).bind(serialize(merged), path, row.seq).run();
+      if (r.meta.changes === 1) return { data: merged };
+    }
+    throw new HttpError(409, 'aborted', 'Conflit d’écriture. Réessayez.');
+  }
+  throw new HttpError(400, 'invalid_argument', 'Opération inconnue.');
+}
+async function sync(env, u, since) {
+  const { results } = await env.DB.prepare('SELECT path, data, seq FROM docs WHERE seq > ?1 ORDER BY seq LIMIT ?2')
+    .bind(since, PAGE).all();
+  const docs = [];
+  for (const r of results) {
+    if (since === 0 && r.data === null) continue;
+    if (!can(u, r.path, 'read')) continue;
+    docs.push({ path: r.path, data: r.data === null ? null : JSON.parse(r.data) });
+  }
+  const seq = results.length ? results[results.length - 1].seq : since;
+  return { seq, more: results.length === PAGE, level: u.level, docs };
+}
+
+/* ---------------- validation des comptes ---------------- */
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+function checkSignup(b) {
+  if (!str(b.name, 2, 60)) throw new HttpError(400, 'invalid_argument', 'Nom : 2 à 60 caractères.');
+  if (typeof b.email !== 'string' || !EMAIL.test(b.email.trim()) || b.email.length > 254) throw new HttpError(400, 'invalid_argument', 'Adresse e-mail invalide.');
+  checkNewPw(b.password);
+  if (b.consent !== true) throw new HttpError(400, 'invalid_argument', 'Acceptez les conditions d’utilisation.');
+}
+function checkNewPw(pw) {
+  if (typeof pw !== 'string' || pw.length < 10 || pw.length > 200) throw new HttpError(400, 'invalid_argument', 'Mot de passe : 10 caractères minimum.');
+}
+const newId = () => 'u' + hex(rand(10));
+
+/* ---------------- routes ---------------- */
+async function route(req, env, url) {
+  const p = url.pathname.slice(5); // après /api/
+  const method = req.method;
+
+  // CSRF : même origine + JSON obligatoire pour toute écriture
+  let body = {};
+  if (method !== 'GET') {
+    const origin = req.headers.get('origin');
+    if (origin && origin !== url.origin) throw new HttpError(403, 'forbidden', 'Origine refusée.');
+    if (!(req.headers.get('content-type') || '').startsWith('application/json')) throw new HttpError(415, 'invalid_argument', 'JSON requis.');
+    const txt = await req.text();
+    if (txt.length > MAX_BODY) throw new HttpError(413, 'quota_exceeded', 'Requête trop volumineuse.');
+    try { body = txt ? JSON.parse(txt) : {}; } catch { throw new HttpError(400, 'invalid_argument', 'JSON invalide.'); }
+    if (!isObj(body)) throw new HttpError(400, 'invalid_argument', 'JSON invalide.');
+  }
+
+  /* --- public --- */
+  if (p === 'signup' && method === 'POST') {
+    await limit(env, 'signup:' + ipOf(req), 5, 3600_000);
+    if (body.website) return json({ ok: true }); // honeypot
+    checkSignup(body);
+    const email = body.email.trim().toLowerCase();
+    let role = 'member';
+    if (body.code) {
+      if (!env.ADMIN_SETUP_CODE || !safeEqStr(body.code, env.ADMIN_SETUP_CODE)) throw new HttpError(400, 'invalid_argument', 'Code responsable incorrect.');
+      role = 'admin';
+    }
+    const id = newId();
+    try {
+      await env.DB.prepare('INSERT INTO users(id,email,name,pw,role,created) VALUES(?1,?2,?3,?4,?5,?6)')
+        .bind(id, email, body.name.trim(), await hashPw(body.password), role, Date.now()).run();
+    } catch {
+      // anti-énumération : message générique
+      throw new HttpError(400, 'signup_failed', 'Inscription impossible avec ces informations. Si vous avez déjà un compte, connectez-vous.');
+    }
+    return json({ ok: true }, 200, { 'set-cookie': await newSession(env, id) });
+  }
+  if (p === 'login' && method === 'POST') {
+    await limit(env, 'login:' + ipOf(req), 10, 600_000);
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 254);
+    await limit(env, 'login-acct:' + email, 20, 3600_000);
+    const u = await env.DB.prepare('SELECT * FROM users WHERE email = ?1').bind(email).first();
+    const ok = await checkPw(String(body.password || '').slice(0, 200), u?.pw);
+    if (!u || !ok || u.disabled) throw new HttpError(401, 'bad_credentials', 'Identifiants incorrects.');
+    if (u.totp) {
+      if (!body.otp) throw new HttpError(401, 'otp_required', 'Code de double authentification requis.');
+      const st = await checkTotp(u.totp, body.otp, u.totp_last);
+      if (!st) throw new HttpError(401, 'bad_otp', 'Code de double authentification incorrect.');
+      await env.DB.prepare('UPDATE users SET totp_last = ?1 WHERE id = ?2').bind(st, u.id).run();
+    }
+    return json({ ok: true }, 200, { 'set-cookie': await newSession(env, u.id) });
+  }
+  if (p === 'logout' && method === 'POST') {
+    const tok = readCookie(req);
+    if (tok) await env.DB.prepare('DELETE FROM sessions WHERE h = ?1').bind(await sha256(tok)).run();
+    return json({ ok: true }, 200, { 'set-cookie': cookieHeader('x'.repeat(20), 0) });
+  }
+
+  /* --- authentifié (fail-closed) --- */
+  const u = await currentUser(req, env);
+  if (!u) throw new HttpError(401, 'unauthenticated', 'Connexion requise.');
+  if (method !== 'GET') await limit(env, 'w:' + u.id, 120, 60_000);
+
+  if (p === 'me' && method === 'GET') return json({ user: publicUser(u) });
+
+  if (p === 'sync' && method === 'GET') {
+    const since = Math.max(0, parseInt(url.searchParams.get('since') || '0', 10) || 0);
+    return json(await sync(env, u, since));
+  }
+  if (p === 'doc' && method === 'GET') {
+    const path = url.searchParams.get('path');
+    if (!validPath(path)) throw new HttpError(400, 'invalid_argument', 'Chemin invalide.');
+    if (!can(u, path, 'read')) throw new HttpError(403, 'permission_denied', 'Accès refusé.');
+    const r = await env.DB.prepare('SELECT data FROM docs WHERE path = ?1').bind(path).first();
+    return json({ data: r && r.data !== null ? JSON.parse(r.data) : null });
+  }
+  if (p === 'doc' && method === 'POST') return json(await writeDoc(env, u, body));
+
+  if (p === 'profiles' && method === 'POST') {
+    const ids = Array.isArray(body.ids) ? body.ids.filter(i => typeof i === 'string' && /^u[0-9a-f]{20}$/.test(i)).slice(0, 100) : [];
+    const out = {};
+    if (ids.length) {
+      const { results } = await env.DB.prepare(`SELECT id, name FROM users WHERE id IN (${ids.map((_, i) => '?' + (i + 1)).join(',')})`).bind(...ids).all();
+      results.forEach(r => { out[r.id] = { name: r.name }; });
+    }
+    return json(out);
+  }
+
+  /* --- compte --- */
+  if (p === 'password' && method === 'POST') {
+    if (!(await checkPw(String(body.current || ''), u.pw))) throw new HttpError(400, 'bad_credentials', 'Mot de passe actuel incorrect.');
+    checkNewPw(body.next);
+    await env.DB.prepare('UPDATE users SET pw = ?1 WHERE id = ?2').bind(await hashPw(body.next), u.id).run();
+    await env.DB.prepare('DELETE FROM sessions WHERE uid = ?1').bind(u.id).run();
+    return json({ ok: true }, 200, { 'set-cookie': await newSession(env, u.id) });
+  }
+  if (p === 'totp/setup' && method === 'POST') {
+    const secret = b32enc(rand(20));
+    await env.DB.prepare('UPDATE users SET totp_pending = ?1 WHERE id = ?2').bind(secret, u.id).run();
+    const label = encodeURIComponent('PCC:' + u.email);
+    return json({ secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=PCC&algorithm=SHA1&digits=6&period=30` });
+  }
+  if (p === 'totp/enable' && method === 'POST') {
+    if (!u.totp_pending) throw new HttpError(400, 'invalid_argument', 'Relancez la configuration.');
+    const st = await checkTotp(u.totp_pending, body.otp, 0);
+    if (!st) throw new HttpError(400, 'bad_otp', 'Code incorrect. Vérifiez l’heure de votre téléphone.');
+    await env.DB.prepare('UPDATE users SET totp = totp_pending, totp_pending = NULL, totp_last = ?1 WHERE id = ?2').bind(st, u.id).run();
+    return json({ ok: true });
+  }
+  if (p === 'totp/disable' && method === 'POST') {
+    if (!u.totp) return json({ ok: true });
+    const st = await checkTotp(u.totp, body.otp, u.totp_last);
+    if (!st || !(await checkPw(String(body.password || ''), u.pw))) throw new HttpError(400, 'bad_credentials', 'Mot de passe ou code incorrect.');
+    await env.DB.prepare('UPDATE users SET totp = NULL, totp_last = 0 WHERE id = ?1').bind(u.id).run();
+    return json({ ok: true });
+  }
+  if (p === 'account/delete' && method === 'POST') { // droit à l'effacement (RGPD)
+    if (!(await checkPw(String(body.password || ''), u.pw))) throw new HttpError(400, 'bad_credentials', 'Mot de passe incorrect.');
+    await env.DB.batch([
+      ...SELF_COLLECTIONS.map(c => env.DB.prepare(UPSERT).bind(c + '/' + u.id, null)),
+      env.DB.prepare('DELETE FROM sessions WHERE uid = ?1').bind(u.id),
+      env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(u.id),
+    ]);
+    return json({ ok: true }, 200, { 'set-cookie': cookieHeader('x'.repeat(20), 0) });
+  }
+
+  /* --- administration des comptes (responsable avec 2FA) --- */
+  if (p.startsWith('members')) {
+    if (u.level !== 'admin') throw new HttpError(403, 'permission_denied', 'Réservé aux responsables (2FA active).');
+    if (p === 'members' && method === 'GET') {
+      const { results } = await env.DB.prepare('SELECT id, name, email, role, totp IS NOT NULL AS totp, disabled, created FROM users ORDER BY name').all();
+      return json({ members: results.map(r => ({ ...r, totp: !!r.totp, disabled: !!r.disabled })) });
+    }
+    const id = String(body.id || '');
+    if (!/^u[0-9a-f]{20}$/.test(id) || id === u.id) throw new HttpError(400, 'invalid_argument', 'Compte invalide.');
+    if (p === 'members/update' && method === 'POST') {
+      if (body.role !== undefined) {
+        if (!['member', 'admin'].includes(body.role)) throw new HttpError(400, 'invalid_argument', 'Rôle invalide.');
+        await env.DB.prepare('UPDATE users SET role = ?1 WHERE id = ?2').bind(body.role, id).run();
+      }
+      if (body.disabled !== undefined) {
+        await env.DB.prepare('UPDATE users SET disabled = ?1 WHERE id = ?2').bind(body.disabled ? 1 : 0, id).run();
+        if (body.disabled) await env.DB.prepare('DELETE FROM sessions WHERE uid = ?1').bind(id).run();
+      }
+      return json({ ok: true });
+    }
+    if (p === 'members/reset' && method === 'POST') {
+      const temp = b64(rand(9)).replace(/[+/=]/g, 'x');
+      await env.DB.batch([
+        env.DB.prepare('UPDATE users SET pw = ?1, totp = NULL, totp_pending = NULL, totp_last = 0 WHERE id = ?2').bind(await hashPw(temp), id),
+        env.DB.prepare('DELETE FROM sessions WHERE uid = ?1').bind(id),
+      ]);
+      return json({ temp });
+    }
+  }
+  throw new HttpError(404, 'not_found', 'Ressource inconnue.');
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      return json({ error: 'HTTPS requis.', code: 'https_required' }, 403);
+    }
+    try {
+      return await route(req, env, url);
+    } catch (e) {
+      if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
+      console.error('api_error', url.pathname, e?.name, e?.message); // sans données personnelles
+      return json({ error: 'Erreur serveur. Réessayez.', code: 'internal' }, 500);
+    }
+  },
+};
