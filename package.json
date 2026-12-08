@@ -1,0 +1,8 @@
+{
+  "name": "pcc",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix cloudflare ci --no-audit --no-fund && node cloudflare/scripts/build.mjs && node cloudflare/scripts/embed.mjs",
+    "deploy": "npm --prefix cloudflare run deploy:embed"
+  }
+}

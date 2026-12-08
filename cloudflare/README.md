@@ -56,8 +56,11 @@ Configuration unique (GitHub → *Settings* → *Secrets and variables* → *Act
 Le secret `ADMIN_SETUP_CODE` reste stocké côté Cloudflare, et le déploiement ne l'écrase pas.
 
 ### Alternative sans GitHub Actions : Cloudflare Workers Builds
+Le dépôt contient un `wrangler.toml` à la racine, qui gère lui-même la compilation. Les réglages par défaut suffisent donc.
 Cloudflare → *Workers & Pages* → `pcc` → *Settings* → *Build* → *Connect* → dépôt `incognitoresolve-alt/PCC` :
 - Branche : `ccr-c47013d1-5eti0l`
-- Root directory : `cloudflare`
-- Build command : `npm ci`
-- Deploy command : `npm run deploy:embed`
+- Root directory : `/` (par défaut)
+- Build command : vide
+- Deploy command : `npx wrangler deploy` (par défaut)
+
+N'utiliser qu'une seule des deux méthodes (Actions **ou** Workers Builds) pour éviter les déploiements en double.
