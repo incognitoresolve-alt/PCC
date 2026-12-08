@@ -22,6 +22,7 @@ const RULES = [
   { path: 'lus', read: 'admin', write: 'admin' },
   { path: 'lus/{self}', read: 'interact', write: 'interact' },
   { path: 'debriefs', read: 'admin', write: 'admin' },
+  { path: 'rapports', read: 'admin', write: 'admin' }, // brouillons ; les versions publiées sont dans rapportspub (lecture membres)
   { path: 'todofait', read: 'admin', write: 'admin' },
   { path: 'todofait/{self}', read: 'interact', write: 'interact' },
 ].map(r => ({ ...r, seg: r.path ? r.path.split('/') : [] }));
@@ -317,6 +318,18 @@ async function route(req, env, url) {
     const tok = readCookie(req);
     if (tok) await env.DB.prepare('DELETE FROM sessions WHERE h = ?1').bind(await sha256(tok)).run();
     return json({ ok: true }, 200, { 'set-cookie': cookieHeader('x'.repeat(20), 0) });
+  }
+
+  /* --- rapport publié avec lien public (lecture seule, sans compte) --- */
+  if (p === 'report/public' && method === 'POST') {
+    await limit(env, 'rp:' + ipOf(req), 60, 600_000);
+    const id = String(body.id || ''), t = String(body.t || '');
+    const ko = () => new HttpError(404, 'report_invalid', 'Rapport introuvable ou lien désactivé.');
+    if (!SEG.test(id) || !/^[0-9a-f]{36}$/.test(t)) throw ko();
+    const r = await env.DB.prepare('SELECT data FROM docs WHERE path = ?1').bind('rapportspub/' + id).first();
+    const d = r?.data ? JSON.parse(r.data) : null;
+    if (!d || typeof d.tok !== 'string' || !safeEqStr(t, d.tok)) throw ko();
+    return json({ titre: d.titre, blocs: Array.isArray(d.blocs) ? d.blocs : [], publieAt: d.publieAt });
   }
 
   /* --- lien personnel de disponibilités (sans compte, usage unique) --- */

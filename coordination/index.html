@@ -84,6 +84,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .msg{padding:10px 14px;border-radius:8px;font-weight:600}
 .msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .msg.err{background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)}
+.rp-f{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:8px;align-items:center}.rp-st{font:700 18px/1.2 Sora,system-ui,sans-serif;flex:1 1 14em;width:auto;border-color:transparent;background:transparent;padding:6px 8px}.rp-st:hover{border-color:var(--line)}.rp-title{font:700 20px/1.25 Sora,system-ui,sans-serif;margin-top:4px}.rp-tw{overflow-x:auto;max-width:100%}.rp-t{border-collapse:collapse;width:100%;font-size:14px}.rp-t th,.rp-t td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.rp-t th{background:var(--surf)}
+@media(max-width:560px){.rp-f{grid-template-columns:minmax(0,1fr) auto}.rp-f>input:first-child{grid-column:1/-1;font-weight:600}}
 .share{display:flex;gap:8px;flex-wrap:wrap}
 .share code{flex:1 1 16em;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;overflow-wrap:anywhere}
 .form{max-width:720px;margin:0 auto}
@@ -272,10 +274,10 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { inv:null, invNew:null, invNom:'', invMois:'3', minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
+const S = { rpMsg:null, rapports:[], rapportsPub:[], rpEdit:null, rpNew:null, rpDirty:false, rpDel:null, rpPubOk:false, inv:null, invNew:null, invNom:'', invMois:'3', minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
 try{ S.latin = localStorage.getItem('pcc-latin')==='1'; }catch(e){}
 
-function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live|debriefing|minuteur)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
+function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live|debriefing|minuteur|rapports)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
 const nm = id => S.names[id] || (id===S.uid ? 'vous' : 'un membre');
 function refreshNames(){
   if(!S.user) return;
@@ -289,8 +291,8 @@ function refreshNames(){
 }
 function nav(active){
   const un = unread(), A = `Annonces${un ? `<span class="badge">${un}</span>` : ''}`;
-  const G = S.admin ? [['','Événements'],['debriefing','Débriefing PH30'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['equipe','Équipe',[['dispos','Disponibilités'],['recrutement','Recrutement']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
-    : [['services','Mes services'],['planning','Planning',[['calendrier','Calendrier'],['dispos','Disponibilités']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Checklist']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Remarques']]]];
+  const G = S.admin ? [['','Événements'],['debriefing','Débriefing PH30'],['rapports','Rapports'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['equipe','Équipe',[['dispos','Disponibilités'],['recrutement','Recrutement']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
+    : [['services','Mes services'],['planning','Planning',[['calendrier','Calendrier'],['dispos','Disponibilités']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Checklist']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['rapports','Rapports'],['formulaire','Remarques']]]];
   const ln = ([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`;
   return `<nav class="nav" aria-label="Sections">${G.map(g => g[2] ? dd('n-'+g[0], g[1], g[2].map(ln).join(''), g[2].some(i=>i[0]===active)) : ln(g)).join('')}</nav>`;
 }
@@ -301,6 +303,7 @@ document.addEventListener('click', e => {
   if(sm){ e.preventDefault(); const k = sm.parentElement.dataset.dd; S.ddOpen = S.ddOpen === k ? null : k; syncDD(); return; }
   if(S.ddOpen){ S.ddOpen = null; syncDD(); }
 }, true);
+window.addEventListener('beforeunload', e => { if(S.rpDirty){ rpFlush(); e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && S.mnFull){ S.mnFull = false; render(); } });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.ddOpen){ const k = S.ddOpen; S.ddOpen = null; syncDD(); document.querySelector(`[data-dd="${k}"]>summary`)?.focus(); } });
 
@@ -324,6 +327,8 @@ async function boot(){
   db.collection('chants').onSnapshot(s => { S.chants = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (a.titre||'').localeCompare(b.titre||'','fr')); render(); }, ()=>{});
   db.collection('annonces').onSnapshot(s => { S.annonces = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.epingle?1:0)-(a.epingle?1:0) || (b.at||0)-(a.at||0)); render(); }, ()=>{});
   db.collection('live').onSnapshot(s => { S.live = byId(s); render(); }, ()=>{});
+  db.collection('rapportspub').onSnapshot(s => { S.rapportsPub = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.publieAt||0)-(a.publieAt||0)); render(); }, ()=>{});
+  if(S.admin) db.collection('rapports').onSnapshot(s => { S.rapports = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.majAt||0)-(a.majAt||0)); render(); }, ()=>{});
   db.collection('minuteurs').onSnapshot(s => { S.minuteurs = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.creeAt||0)-(a.creeAt||0)); render(); }, ()=>{});
   db.collection('todos').onSnapshot(s => { S.todos = byId(s); render(); }, ()=>{});
   db.doc('config/todo').onSnapshot(s => { S.todoTpl = (s.exists && s.data().items) || []; render(); }, ()=>{});
@@ -1191,12 +1196,14 @@ function toMd(B){
   return B.map(b => b.t === 'h1' ? `# ${b.x}` : b.t === 'h2' ? `\n## ${b.x}` : b.t === 'h3' ? `\n### ${b.x}` : b.t === 'p' ? b.x
     : b.t === 'meta' ? b.x.map(([k, v]) => `- **${k}** : ${v}`).join('\n')
     : b.t === 'ul' ? b.x.map(x => `- ${x}`).join('\n')
+    : b.t === 'table' ? [b.cols, b.cols.map(() => '---'), ...b.rows].map(r => '| ' + r.map(c => String(c||'').replace(/\|/g, '/')).join(' | ') + ' |').join('\n')
     : b.t === 'rs' ? b.x.map(i => `${i.num}. **Remarque**${rsExtra(i)} : ${line(i.rem)}\n   - **Solution proposée** : ${i.sol ? line(i.sol) : '_à définir_'}${i.qui ? `\n   - **Porteur** : ${i.qui}` : ''}${i.ech ? `\n   - **Échéance** : ${fdate(i.ech)}` : ''}`).join('\n') : '').join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 function toTxt(B, wa){
   return B.map(b => b.t === 'h1' ? (wa ? `*${b.x}*` : b.x) : b.t === 'h2' ? (wa ? `\n*${b.x}*` : `\n— ${b.x} —`) : b.t === 'h3' ? (wa ? `_${b.x}_` : `${b.x} :`) : b.t === 'p' ? b.x
     : b.t === 'meta' ? b.x.map(([k, v]) => `${k} : ${v}`).join('\n')
     : b.t === 'ul' ? b.x.map(x => `• ${x}`).join('\n')
+    : b.t === 'table' ? [b.cols, ...b.rows].map(r => r.join(' · ')).join('\n')
     : b.t === 'rs' ? b.x.map(i => `${i.num}. ${line(i.rem)}${rsExtra(i)}\n   → Solution : ${i.sol ? line(i.sol) : 'à définir'}${i.qui ? ' · ' + i.qui : ''}${i.ech ? ' · avant le ' + fdate(i.ech) : ''}`).join('\n') : '').join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 function toHtml(B, off){
@@ -1204,6 +1211,7 @@ function toHtml(B, off){
   return B.map(b => b.t === 'h1' ? h(1, b.x) : b.t === 'h2' ? h(2, b.x) : b.t === 'h3' ? h(3, b.x) : b.t === 'p' ? `<p>${esc(b.x)}</p>`
     : b.t === 'meta' ? `<ul class="crmeta">${b.x.map(([k, v]) => `<li><b>${esc(k)} :</b> ${esc(v)}</li>`).join('')}</ul>`
     : b.t === 'ul' ? `<ul>${b.x.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+    : b.t === 'table' ? `<div class="rp-tw"><table class="rp-t"><thead><tr>${b.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => `<tr>${b.cols.map((_, k) => `<td>${esc(r[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : b.t === 'rs' ? `<ol class="crl">${b.x.map(i => `<li value="${i.num}"><p><b>Remarque</b>${i.prio && i.prio !== 'Normale' ? ` <span class="tag ${i.prio === 'Urgente' ? 'hot' : 'warn'}">${esc(i.prio)}</span>` : ''} : ${esc(line(i.rem))}</p><p><b>Solution proposée :</b> ${i.sol ? esc(line(i.sol)) : '<em class="mute">à définir</em>'}</p>${i.qui || i.ech ? `<p class="mute">${i.qui ? 'Porteur : ' + esc(i.qui) : ''}${i.qui && i.ech ? ' · ' : ''}${i.ech ? 'Échéance : ' + esc(fdate(i.ech)) : ''}</p>` : ''}</li>`).join('')}</ol>` : '').join('');
 }
 const dbFile = d => `debriefing-ph30-${d.date || 'sans-date'}`;
@@ -1231,6 +1239,218 @@ function dbItemView(d, i, editable){
 function dbActRow(i, inId){
   const late = !i.fait && i.ech && i.ech < isoD(new Date());
   return `<label class="chk dbact"><input type="checkbox" data-bdone="${esc(i.dbId + '~' + i.id)}" data-in="${esc(inId || '')}"${i.fait ? ' checked' : ''}><span>${esc(line(i.sol))}${i.qui ? ` — <b>${esc(i.qui)}</b>` : ' — <em>porteur à désigner</em>'}${i.ech ? ` · avant le ${esc(fdate(i.ech))}` : ''}${late ? ' <span class="tag hot">En retard</span>' : ''}<br><small class="mute">R${i.num} · ${esc(i.dom)} · débriefing du ${esc(fdate(i.dbDate))}${i.fait && i.faitAt ? ' · réalisée le ' + esc(fdt(i.faitAt)) : ''}</small></span></label>`;
+}
+
+/* ---------- Rapports : fiches générées, renommables, publiables ---------- */
+const RP_MODELES = {culte:'Rapport de culte', evenement:'Rapport d’événement', vierge:'Fiche vierge'};
+const RP_MAXROWS = 300;
+const rpSec = (titre, type, extra={}) => ({id:nid('s'), titre, type, contenu:'', champs:[], cols:[], rows:[], ...extra});
+const rpChamps = labels => labels.map(l => ({id:nid('c'), label:l, val:''}));
+function rpAuto(ev){ // contenu pré-rempli à partir des données de la plateforme
+  const A = {};
+  if(!ev) return A;
+  const o = ordreOf(ev); let t0 = toMin(o.debut) ?? 600;
+  const mn = S.minuteurs.find(m => m.evId === ev.id);
+  A.ordre = o.items.map(i => { const l = `- ${fromMin(t0)} · ${i.titre||i.type}${i.resp?' — '+i.resp:''} (${+i.duree||0} min prévues)`; t0 += +i.duree||0; return l; }).join('\n');
+  if(mn?.items?.some(i => i.reel)) A.ordre += (A.ordre?'\n\n':'') + 'Durées réelles (minuteur) :\n' + mn.items.map(i => `- ${i.nom} : ${mnFmt(i.reel||0)} pour ${mnFmt(mnDur(i))} prévues`).join('\n');
+  const pl = S.planning[ev.id]?.postes || [];
+  A.equipe = pl.map(p => `- ${p.nom} : ${p.membres.map(u => memberName(u)).join(', ') || 'à pourvoir'}`).join('\n');
+  const s = stats(ev.id);
+  A.check = !s.ck.valide && !s.ckTotal ? '' : s.ck.valide ? `Checklist validée le ${fdt(s.ck.valide.at)} par ${s.ck.valide.nom}.` : `Checklist non validée : ${s.ckDone}/${s.ckTotal} points vérifiés.`;
+  const dec = s.notes.filter(n => n.type==='decision').map(n => '- '+n.texte), act = s.actions.map(n => `- ${n.fait?'[fait] ':''}${n.texte}${n.qui?' — '+n.qui:''}`);
+  A.suite = [...dec, ...act].join('\n');
+  const d = dbForEv(ev.id); if(d) A.debrief = dbSynth(d, d.cr) + (dbStats(d).plan.length ? '\n' + dbStats(d).plan.slice().sort(byEch).map(i => '- ' + dbAct(i)).join('\n') : '');
+  A.rems = s.rems.length ? `${s.rems.length} remarque(s) reçue(s) des groupes, ${s.bySt.traitee||0} traitée(s).` : '';
+  return A;
+}
+function rpNew(modele, ev){
+  const A = rpAuto(ev), secs = [];
+  const info = rpSec('Informations générales', 'chiffres', {champs: rpChamps(['Date','Lieu','Responsable', modele==='culte'?'Orateur':'Organisateur'])});
+  if(ev){ info.champs[0].val = fdate(ev.date) + (ev.heure ? ' à ' + ev.heure : ''); info.champs[1].val = ev.lieu || ''; info.champs[2].val = ev.responsable || ''; }
+  secs.push(info);
+  if(modele !== 'vierge'){
+    secs.push(rpSec('Participation', 'chiffres', {champs: rpChamps(modele==='culte' ? ['Adultes','Enfants','Nouveaux visiteurs','En ligne'] : ['Participants','Bénévoles','Invités'])}));
+    if(modele==='culte') secs.push(rpSec('Offrandes', 'chiffres', {champs: rpChamps(['Offrandes','Dîmes','Autres dons'])}));
+    secs.push(rpSec(modele==='culte' ? 'Déroulement du culte' : 'Déroulement', 'texte', {contenu: A.ordre || ''}));
+    secs.push(rpSec('Équipe de service', 'texte', {contenu: A.equipe || ''}));
+    secs.push(rpSec('Préparation', 'texte', {contenu: [A.check, A.rems].filter(Boolean).join('\n')}));
+    secs.push(rpSec('Points marquants', 'texte'));
+    if(modele==='culte') secs.push(rpSec('Témoignages', 'texte'));
+    secs.push(rpSec('Difficultés rencontrées', 'texte'));
+    if(A.debrief) secs.push(rpSec('Débriefing PH30', 'texte', {contenu: A.debrief}));
+    secs.push(rpSec('Décisions et prochaines étapes', 'texte', {contenu: A.suite || ''}));
+  } else secs.push(rpSec('Contenu', 'texte'));
+  const titre = (RP_MODELES[modele] + (ev ? ' — ' + ev.titre + ' — ' + fdate(ev.date) : ' — ' + fdate(isoD(new Date())))).slice(0, 140);
+  return {titre, evId: ev?.id || '', modele, sections: secs, statut: 'brouillon', creeAt: Date.now(), majAt: Date.now(), par: S.uid};
+}
+function rpModel(r){ // fiche → blocs (réutilise toMd / toTxt / toHtml)
+  if(Array.isArray(r.blocs)) return r.blocs; // version publiée figée
+  const B = [{t:'h1', x:r.titre}];
+  const ev = S.events.find(e => e.id === r.evId);
+  if(ev || r.publieAt) B.push({t:'meta', x:[...(ev ? [['Événement', ev.titre + ' · ' + fdate(ev.date)]] : []), ...(r.publieAt ? [['Publié le', fdt(r.publieAt)]] : [])]});
+  (r.sections||[]).forEach(sc => {
+    if(sc.type === 'chiffres'){ const ch = (sc.champs||[]).filter(c => (c.val||'').trim()); if(ch.length) B.push({t:'h2', x:sc.titre}, {t:'meta', x:ch.map(c => [c.label, c.val.trim()])}); return; }
+    if(sc.type === 'tableau'){ if((sc.rows||[]).length) B.push({t:'h2', x:sc.titre}, {t:'table', cols:sc.cols, rows:sc.rows}); return; }
+    const txt = (sc.contenu||'').trim(); if(!txt) return;
+    B.push({t:'h2', x:sc.titre});
+    let ul = null;
+    txt.split('\n').forEach(l => { const m = /^\s*[-•*]\s+(.*)$/.exec(l); if(m){ if(!ul){ ul = {t:'ul', x:[]}; B.push(ul); } ul.x.push(m[1]); } else { ul = null; if(l.trim()) B.push({t:'p', x:l.trim()}); } });
+  });
+  return B;
+}
+const rpVides = r => (r.sections||[]).reduce((n, sc) => n + (sc.type==='chiffres' ? (sc.champs||[]).filter(c => !(c.val||'').trim()).length : sc.type==='tableau' ? +!(sc.rows||[]).length : +!(sc.contenu||'').trim()), 0);
+const rpFile = r => 'rapport-' + r.titre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+const rpHtmlDoc = r => `<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc(r.titre)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#141414}h1,h2{color:#4a2c4f;line-height:1.2}h2{margin-top:1.6em}.crmeta{list-style:none;padding:0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left}th{background:#f4f4f5}</style><body>${toHtml(rpModel(r), 0)}</body></html>`;
+function csvParse(txt){ // CSV simple (séparateur , ou ;, guillemets)
+  const first = txt.split('\n')[0] || '', sep = (first.match(/;/g)||[]).length > (first.match(/,/g)||[]).length ? ';' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for(let i = 0; i < txt.length; i++){
+    const c = txt[i];
+    if(q){ if(c === '"'){ if(txt[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if(c === '"') q = true; else if(c === sep){ row.push(cur); cur = ''; } else if(c === '\n' || c === '\r'){ if(c === '\r' && txt[i+1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += c;
+  }
+  if(cur || row.length){ row.push(cur); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim().slice(0, 200))).filter(r => r.some(Boolean));
+}
+function rpSave(){ // enregistrement automatique (anti-rafale)
+  clearTimeout(S.rpT); S.rpDirty = true; rpState('Modifications non enregistrées…');
+  S.rpT = setTimeout(rpFlush, 1200);
+}
+async function rpFlush(){
+  clearTimeout(S.rpT); const r = S.rpEdit; if(!r || !S.rpDirty) return true;
+  S.rpDirty = false; rpState('Enregistrement…');
+  try{ const {id, ...d} = r; d.majAt = Date.now(); await S.db.doc('rapports/' + id).set(d); rpState('Enregistré.'); return true; }
+  catch(e){ S.rpDirty = true; rpState(e?.code === 'quota_exceeded' ? 'Fiche trop volumineuse : réduisez le tableau importé.' : 'Enregistrement impossible. Réessayez.', true); return false; }
+}
+function rpState(t, err){ const e = document.getElementById('g-state'); if(e){ e.className = err ? 'msg err' : 'mute'; e.textContent = t; } }
+function rpReadView(p){
+  return `<article class="sheet"><div class="pane"><div class="row"><button class="btn ghost sm" data-gx="html">Télécharger (.html imprimable)</button><button class="btn ghost sm" data-gx="cp">Copier le texte</button>${extLink(wa(toTxt(rpModel(p), true).slice(0, 3500)), 'Partager sur WhatsApp')}<span id="g-xmsg" class="mute" role="status"></span></div>
+    <div class="rep cr stackf">${toHtml(rpModel(p), 1)}</div></div></article>`;
+}
+function renderRapports(){
+  document.getElementById('h').textContent = 'Rapports';
+  document.getElementById('sub').textContent = S.admin ? 'Fiches de rapport générées automatiquement, à renommer, compléter puis publier.' : 'Rapports publiés par les responsables.';
+  if(!S.loaded) return root.innerHTML = SKEL;
+  const r = route();
+  if(!S.admin){
+    const pubs = S.rapportsPub, sel = pubs.find(p => p.id === r.ev);
+    root.innerHTML = nav('rapports') + (sel ? `<div class="stackf"><a href="#rapports" class="btn ghost sm" style="justify-self:start;display:inline-flex;align-items:center">← Tous les rapports</a>${rpReadView(sel)}</div>`
+      : pubs.length ? `<div class="stackf">${pubs.map(p => `<a class="item" href="#rapports-${esc(p.id)}" style="color:inherit;text-decoration:none"><b>${esc(p.titre)}</b><small class="mute">Publié le ${esc(fdt(p.publieAt))}</small></a>`).join('')}</div>`
+      : `<div class="panel empty"><h2>Aucun rapport publié</h2><p>Les rapports apparaîtront ici dès qu’un responsable les publiera.</p></div>`);
+    bindRapports(); return;
+  }
+  const list = S.rapports, sel = list.find(x => x.id === r.ev) || null;
+  if(!sel && S.rpEdit){ rpFlush(); S.rpEdit = null; }
+  if(sel && (!S.rpEdit || S.rpEdit.id !== sel.id)){ if(S.rpEdit) rpFlush(); S.rpEdit = structuredClone(sel); S.rpPubOk = false; S.rpMsg = null; }
+  const N = S.rpNew || (S.rpNew = {modele:'culte', ev: S.events.filter(e => (e.date||'') <= isoD(new Date())).sort((a,b) => b.date.localeCompare(a.date))[0]?.id || ''});
+  const side = `<aside class="stackf">
+    <form class="panel stackf" id="gnf" novalidate><h3>Nouvelle fiche</h3>
+      <label>Modèle<select id="g-nm">${Object.entries(RP_MODELES).map(([k,v]) => `<option value="${k}"${N.modele===k?' selected':''}>${v}</option>`).join('')}</select></label>
+      <label>Événement (pré-remplissage)<select id="g-nev"><option value="">Aucun</option>${S.events.map(e => `<option value="${esc(e.id)}"${e.id===N.ev?' selected':''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}</select></label>
+      <div id="g-nmsg" role="status"></div><button class="btn" id="g-ngo">Générer la fiche</button></form>
+    <div class="panel"><h3>Fiches (${list.length})</h3>${list.length ? `<ul class="evlist">${list.map(x => `<li><button data-gsel="${esc(x.id)}" aria-current="${!!sel && x.id===sel.id}"><b>${esc(x.titre)}</b><small>${x.statut==='publie' ? 'Publiée le ' + esc(fdt(x.publieAt)) + (x.majAt > x.publieAt + 2000 ? ' · modifiée depuis' : '') : 'Brouillon'}</small></button></li>`).join('')}</ul>` : '<p class="mute">Aucune fiche.</p>'}</div>
+  </aside>`;
+  let main;
+  if(!sel) main = `<div class="panel empty"><h2>Aucune fiche ouverte</h2><p>1. Choisissez un modèle et l’événement concerné, puis « Générer la fiche » : elle est pré-remplie avec les données de la plateforme (ordre du culte, équipe, checklist, débriefing…).<br>2. Renommez-la et complétez les chiffres et les textes, ou importez vos données (.csv).<br>3. Publiez-la : elle devient visible par tous les membres, avec un lien public en option.</p></div>`;
+  else {
+    const R = S.rpEdit, pub = R.statut === 'publie', vides = rpVides(R), ext = typeof window.PCC_API === 'function';
+    const secHtml = (sc, i) => {
+      const ctl = `<div class="row" style="gap:4px"><button class="btn ghost sm" data-gs="up|${i}" ${i?'':'disabled'} aria-label="Monter la section">↑</button><button class="btn ghost sm" data-gs="down|${i}" ${i < R.sections.length-1 ? '' : 'disabled'} aria-label="Descendre la section">↓</button><button class="btn ghost sm" data-gs="del|${i}">Retirer</button></div>`;
+      let body;
+      if(sc.type === 'chiffres') body = `<div class="stackf">${(sc.champs||[]).map((c, j) => `<div class="rp-f"><input id="g-l-${sc.id}-${j}" data-gl="${i}|${j}" value="${esc(c.label)}" maxlength="60" aria-label="Intitulé"><input id="g-v-${sc.id}-${j}" data-gv="${i}|${j}" value="${esc(c.val)}" maxlength="200" aria-label="${esc(c.label)}" placeholder="À renseigner"><button class="btn ghost sm" data-gfd="${i}|${j}" aria-label="Retirer ${esc(c.label)}">×</button></div>`).join('')}<button class="btn ghost sm" data-gfa="${i}" style="justify-self:start">+ Ajouter un champ</button></div>`;
+      else if(sc.type === 'tableau') body = (sc.rows||[]).length ? `<div class="rp-tw"><table class="rp-t"><thead><tr>${sc.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sc.rows.slice(0, 50).map(rw => `<tr>${sc.cols.map((_, k) => `<td>${esc(rw[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${sc.rows.length > 50 ? `<p class="mute">… et ${sc.rows.length-50} ligne(s) de plus (toutes incluses dans le rapport).</p>` : ''}<p class="mute" style="margin:0">${sc.rows.length} ligne(s) importée(s). Pour corriger, modifiez le fichier et importez-le à nouveau.</p>` : '<p class="mute">Tableau vide.</p>';
+      else body = `<textarea id="g-t-${sc.id}" data-gt="${i}" maxlength="8000" style="min-height:${sc.contenu ? 110 : 76}px" placeholder="Texte libre. Commencez une ligne par « - » pour une liste.">${esc(sc.contenu)}</textarea>`;
+      return `<section class="panel stackf rp-sec"><div class="row" style="justify-content:space-between;align-items:center"><input id="g-s-${sc.id}" data-gst="${i}" value="${esc(sc.titre)}" maxlength="80" class="rp-st" aria-label="Titre de la section">${ctl}</div>${body}</section>`;
+    };
+    main = `<article class="sheet"><div class="sheet-head"><div class="row" style="justify-content:space-between"><span class="tag" style="background:transparent;color:#fff">${pub ? 'Publiée le ' + esc(fdt(R.publieAt)) : 'Brouillon'}</span><span id="g-state" class="mute" role="status" style="color:#ddd"></span></div>
+      <label style="color:#fff;margin-top:10px">Nom du rapport<input id="g-titre" class="rp-title" value="${esc(R.titre)}" maxlength="140"></label></div>
+      <div class="pane">
+        ${R.sections.map(secHtml).join('')}
+        <div class="panel stackf"><h3>Ajouter</h3><div class="row"><button class="btn ghost sm" data-gadd="texte">+ Section texte</button><button class="btn ghost sm" data-gadd="chiffres">+ Section chiffres</button><label class="btn ghost sm" style="display:inline-flex;align-items:center;cursor:pointer">Importer des données (.csv)<input type="file" id="g-csv" accept=".csv,text/csv,text/plain" hidden></label></div><span id="g-imsg" role="status"></span></div>
+        <div class="panel stackf"><h3>${pub ? 'Publication' : 'Publier'}</h3>
+          <p class="mute" style="margin:0">${pub ? 'Ce rapport est visible par tous les membres (onglet Rapports). Après modification, mettez la publication à jour.' : 'Le rapport sera visible par tous les membres dans l’onglet Rapports, et annoncé dans les annonces.'}</p>
+          ${ext ? `<label class="chk"><input type="checkbox" id="g-pubext" ${R.lienPublic ? 'checked' : ''}> Créer aussi un lien public (lecture seule, sans compte)</label>` : ''}
+          ${R.lienPublic && R.pubTok && pub ? `<div class="share"><code id="g-plnk">${esc(location.origin + '/rapport#' + R.id + '.' + R.pubTok)}</code><button class="btn ghost sm" data-gx="plnk">Copier le lien public</button></div>` : ''}
+          ${vides && !S.rpPubOk ? `<p class="mute" style="margin:0">${vides} élément(s) encore vide(s) : ${plur(vides, 'il ne figurera', 'ils ne figureront')} pas dans le rapport publié.</p>` : ''}
+          <div class="row"><button class="btn" data-gpub>${pub ? 'Mettre à jour la publication' : 'Publier le rapport'}</button>${pub ? '<button class="btn ghost" data-gunpub>Retirer la publication</button>' : ''}<button class="btn ghost" data-gx="html">Télécharger (.html imprimable)</button><button class="btn ghost" data-gx="md">Télécharger (.md)</button><button class="btn ghost" data-gx="cp">Copier le texte</button></div>
+          <div id="g-xmsg" role="status" class="${S.rpMsg?.err ? 'msg err' : S.rpMsg ? 'msg ok' : ''}">${esc(S.rpMsg?.t || '')}</div></div>
+        <details class="panel"><summary><b>Aperçu du rapport</b></summary><div class="rep cr stackf">${toHtml(rpModel({...R, publieAt: R.publieAt}), 1)}</div></details>
+        <div class="row">${S.rpDel === R.id ? `<span>Supprimer définitivement cette fiche${pub ? ' et sa publication' : ''} ?</span><button class="btn del sm" data-gdelok>Supprimer</button><button class="btn ghost sm" data-gdelno>Annuler</button>` : '<button class="btn del sm" data-gdel>Supprimer la fiche</button>'}</div>
+      </div></article>`;
+  }
+  root.innerHTML = nav('rapports') + `<div class="app dbapp">${side}<section>${main}</section></div>`;
+  if(S.rpDirty) rpState('Modifications non enregistrées…');
+  bindRapports();
+}
+function bindRapports(){
+  const $ = id => document.getElementById(id), R = S.rpEdit;
+  const xmsg = (t, ok) => { S.rpMsg = null; const e = $('g-xmsg'); if(e){ e.className = ok === false ? 'msg err' : 'mute'; e.textContent = t; } };
+  const cur = () => S.admin ? R : S.rapportsPub.find(p => p.id === route().ev);
+  root.querySelectorAll('[data-gx]').forEach(b => b.onclick = async () => {
+    const r = cur(); if(!r) return; const k = b.dataset.gx;
+    if(k === 'html') return saveFile(rpFile(r) + '.html', rpHtmlDoc(r), $('g-xmsg'));
+    if(k === 'md') return saveFile(rpFile(r) + '.md', toMd(rpModel(r)), $('g-xmsg'));
+    const txt = k === 'plnk' ? $('g-plnk').textContent : toTxt(rpModel(r), false);
+    try{ await navigator.clipboard.writeText(txt); xmsg('Copié.'); }catch(e){ xmsg('Copie impossible : utilisez le téléchargement.', false); }
+  });
+  if(!S.admin) return;
+  root.querySelectorAll('[data-gsel]').forEach(b => b.onclick = () => { location.hash = 'rapports-' + b.dataset.gsel; });
+  $('g-nm').onchange = e => { S.rpNew.modele = e.target.value; };
+  $('g-nev').onchange = e => { S.rpNew.ev = e.target.value; };
+  $('gnf').onsubmit = async e => { e.preventDefault(); const b = $('g-ngo'); if(b.disabled) return; b.disabled = true;
+    const id = nid('rp'), doc = rpNew(S.rpNew.modele, S.events.find(x => x.id === S.rpNew.ev));
+    if(await save(() => S.db.doc('rapports/' + id).set(doc), $('g-nmsg'))){ S.rapports.unshift({id, ...doc}); location.hash = 'rapports-' + id; }
+    b.disabled = false; };
+  if(!R) return;
+  const ch = () => rpSave();
+  $('g-titre').oninput = e => { R.titre = e.target.value.slice(0, 140); ch(); };
+  root.querySelectorAll('[data-gst]').forEach(x => x.oninput = () => { R.sections[+x.dataset.gst].titre = x.value.slice(0, 80); ch(); });
+  root.querySelectorAll('[data-gt]').forEach(x => x.oninput = () => { R.sections[+x.dataset.gt].contenu = x.value.slice(0, 8000); ch(); });
+  root.querySelectorAll('[data-gl]').forEach(x => x.oninput = () => { const [i, j] = x.dataset.gl.split('|'); R.sections[i].champs[j].label = x.value.slice(0, 60); ch(); });
+  root.querySelectorAll('[data-gv]').forEach(x => x.oninput = () => { const [i, j] = x.dataset.gv.split('|'); R.sections[i].champs[j].val = x.value.slice(0, 200); ch(); });
+  const redo = () => { ch(); render(); };
+  root.querySelectorAll('[data-gfa]').forEach(b => b.onclick = () => { R.sections[+b.dataset.gfa].champs.push({id:nid('c'), label:'Nouveau champ', val:''}); redo(); });
+  root.querySelectorAll('[data-gfd]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.gfd.split('|'); R.sections[i].champs.splice(+j, 1); redo(); });
+  root.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const t = b.dataset.gadd; R.sections.push(t === 'chiffres' ? rpSec('Chiffres', 'chiffres', {champs: rpChamps(['Nouveau champ'])}) : rpSec('Nouvelle section', 'texte')); redo(); });
+  root.querySelectorAll('[data-gs]').forEach(b => b.onclick = () => { const [a, i] = b.dataset.gs.split('|'), k = +i, A = R.sections;
+    if(a === 'del'){ if(!confirm(`Retirer la section « ${A[k].titre} » ?`)) return; A.splice(k, 1); }
+    else { const j = a === 'up' ? k - 1 : k + 1; [A[k], A[j]] = [A[j], A[k]]; }
+    redo(); });
+  $('g-csv').onchange = async e => { const f = e.target.files[0], m = $('g-imsg'); e.target.value = '';
+    if(!f) return; if(f.size > 300_000){ m.className = 'msg err'; m.textContent = 'Fichier trop volumineux (300 Ko maximum).'; return; }
+    const rows = csvParse(await f.text());
+    if(rows.length < 2){ m.className = 'msg err'; m.textContent = 'Fichier vide ou illisible : il faut une ligne d’en-têtes puis au moins une ligne de données.'; return; }
+    const cols = rows[0].slice(0, 12), data = rows.slice(1, RP_MAXROWS + 1).map(r => cols.map((_, k) => r[k] || ''));
+    R.sections.push(rpSec(f.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Données importées', 'tableau', {cols, rows: data}));
+    m.className = 'mute'; m.textContent = `${data.length} ligne(s) importée(s)${rows.length - 1 > RP_MAXROWS ? ` (limité à ${RP_MAXROWS})` : ''}${rows[0].length > 12 ? ', 12 colonnes maximum' : ''}.`;
+    redo(); };
+  if($('g-pubext')) $('g-pubext').onchange = e => { R.lienPublic = e.target.checked; ch(); };
+  const pubBtn = root.querySelector('[data-gpub]');
+  if(pubBtn) pubBtn.onclick = async () => {
+    if(pubBtn.disabled) return;
+    if(R.titre.trim().length < 3){ xmsg('Donnez un nom au rapport (3 caractères minimum).', false); $('g-titre').focus(); return; }
+    if(rpModel(R).length < 3){ xmsg('Le rapport est vide : complétez au moins une section.', false); return; }
+    pubBtn.disabled = true; xmsg('Publication…');
+    const now = Date.now(), first = R.statut !== 'publie';
+    if(R.lienPublic && !R.pubTok) R.pubTok = Array.from(crypto.getRandomValues(new Uint8Array(18)), x => x.toString(16).padStart(2, '0')).join('');
+    if(!R.lienPublic) R.pubTok = null;
+    R.statut = 'publie'; R.publieAt = now; S.rpDirty = true;
+    try{
+      if(!(await rpFlush())) throw new Error('save');
+      const B = rpModel(R);
+      await S.db.doc('rapportspub/' + R.id).set({titre: R.titre.trim(), blocs: B, publieAt: now, par: S.uid, evId: R.evId || '', tok: R.pubTok || null});
+      if(first) await S.db.doc('annonces/rp' + R.id).set({titre: ('Rapport publié : ' + R.titre.trim()).slice(0, 100), texte: `Le rapport « ${R.titre.trim()} » est disponible dans l’onglet Rapports.\n${(SHARE_URL || '') + '#rapports-' + R.id}`, epingle: false, at: now, par: S.uid, source: 'rapport'});
+      S.rpPubOk = true; S.rpMsg = {t: first ? 'Rapport publié : visible par tous les membres et annoncé dans les annonces.' : 'Publication mise à jour.'}; render();
+    }catch(e){ xmsg('Publication impossible. Réessayez.', false); pubBtn.disabled = false; }
+  };
+  const un = root.querySelector('[data-gunpub]');
+  if(un) un.onclick = async () => { if(!confirm('Retirer la publication ? Les membres et le lien public n’y auront plus accès.')) return; un.disabled = true;
+    R.statut = 'brouillon'; R.publieAt = null; R.pubTok = null; S.rpDirty = true;
+    try{ await rpFlush(); await S.db.doc('rapportspub/' + R.id).delete(); await S.db.doc('annonces/rp' + R.id).delete().catch(() => {}); render(); }catch(e){ xmsg('Action impossible. Réessayez.', false); un.disabled = false; } };
+  const del = root.querySelector('[data-gdel]'); if(del) del.onclick = () => { S.rpDel = R.id; render(); };
+  const dno = root.querySelector('[data-gdelno]'); if(dno) dno.onclick = () => { S.rpDel = null; render(); };
+  const dok = root.querySelector('[data-gdelok]'); if(dok) dok.onclick = async () => { dok.disabled = true; const id = R.id; clearTimeout(S.rpT); S.rpDirty = false; S.rpEdit = null; S.rpDel = null;
+    try{ await S.db.doc('rapports/' + id).delete(); await S.db.doc('rapportspub/' + id).delete().catch(() => {}); await S.db.doc('annonces/rp' + id).delete().catch(() => {}); location.hash = 'rapports'; }catch(e){ xmsg('Suppression impossible.', false); dok.disabled = false; } };
 }
 
 function renderDebrief(){
@@ -1835,12 +2055,12 @@ function render(){
   try { _render(); } catch(err){ root.innerHTML = `<div class="msg err" role="alert">Erreur d'affichage : ${esc(err?.message||String(err))}. Rechargez la page.</div>`; }
 }
 function _render(){
-  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-|h-|a-|b-|m-|k-)/.test(a.id||'');
+  const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-|h-|a-|b-|m-|k-|g-)/.test(a.id||'');
   if(keep) return;
   const v = route().view;
   document.body.classList.toggle('stage', v === 'live' || (v === 'minuteur' && S.mnFull));
   if(v !== 'chants') metroStop();
-  if(v === 'minuteur') renderMinuteur(); else if(v === 'debriefing') renderDebrief(); else if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
+  if(v === 'minuteur') renderMinuteur(); else if(v === 'rapports') renderRapports(); else if(v === 'debriefing') renderDebrief(); else if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
   if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'candidature' || (v === 'recrutement' && !S.admin)) renderCand(); else if(v === 'recrutement') renderRecrut(); else if(v === 'formulaire') renderForm(); else if(v === 'services' || !S.admin) renderServices(); else renderAdmin();
   root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => openProj(b.dataset.proj));
   tdRefresh();
