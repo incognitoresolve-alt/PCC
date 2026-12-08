@@ -28,6 +28,7 @@ writeFileSync(join(out, 'app.js'), appJs);
 writeFileSync(join(out, 'app.css'), style.replace(/^<style>|<\/style>$/g, '').trim() + '\n'); // réutilisé par dispo.html
 const shim = readFileSync(join(out, 'shim.js'), 'utf8');
 const cfcss = readFileSync(join(out, 'cf.css'), 'utf8');
+const pdfjs = readFileSync(join(out, 'pdf.js'), 'utf8');
 
 const desc = 'Outil gratuit de coordination des cultes de la PCC : checklists, ordre du culte, équipes, disponibilités, chants, annonces et rapports.';
 const html = `<!doctype html>
@@ -43,6 +44,13 @@ const html = `<!doctype html>
 <meta property="og:description" content="${desc}">
 <meta property="og:type" content="website">
 <link rel="preload" href="/fonts/Sora-latin-1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PCC">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="/fonts.css">
 ${style}
 <link rel="stylesheet" href="/cf.css?v=${v(cfcss)}">
@@ -51,9 +59,12 @@ ${style}
 ${body}
 <footer class="site-foot"><a href="/confidentialite.html">Confidentialité</a> · <a href="/cgu.html">Conditions d’utilisation</a></footer>
 <script src="/shim.js?v=${v(shim)}"></script>
+<script src="/pdf.js?v=${v(pdfjs)}"></script>
 <script src="/app.js?v=${v(appJs)}"></script>
 </body>
 </html>
 `;
 writeFileSync(join(out, 'index.html'), html);
+// version du cache du service worker = empreinte du build
+writeFileSync(join(out, 'sw.js'), readFileSync(join(out, 'sw.js'), 'utf8').replace('__V__', v(html + appJs + shim + pdfjs)));
 process.stdout.write(`public/ généré (${(html.length / 1024).toFixed(1)} Ko html, ${(appJs.length / 1024).toFixed(1)} Ko app.js)\n`);

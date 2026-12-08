@@ -252,14 +252,16 @@ function sundays(mois) {
 const newToken = () => b64(rand(24)).replace(/\+/g, '-').replace(/\//g, '_');
 const TOKEN = /^[A-Za-z0-9_-]{32}$/;
 const invId = v => { const id = String(v || ''); if (!/^inv[0-9a-f]{16}$/.test(id)) throw new HttpError(400, 'invalid_argument', 'Lien invalide.'); return id; };
-async function inviteByToken(env, t) {
+const INV_KIND = { dispo: { days: INV_DAYS, used: 'Ce lien a déjà été utilisé : vos disponibilités sont bien enregistrées. Pour les modifier, demandez un nouveau lien au responsable.' },
+  join: { days: 14, used: 'Ce lien a déjà servi à créer un compte. Connectez-vous avec votre adresse e-mail et votre mot de passe.' } };
+async function inviteByToken(env, t, kind) {
   if (!TOKEN.test(String(t || ''))) throw new HttpError(404, 'invite_invalid', 'Lien invalide ou expiré. Demandez un nouveau lien au responsable.');
   const r = await env.DB.prepare('SELECT * FROM invites WHERE h = ?1').bind(await sha256(t)).first();
-  if (!r || r.revoked || r.exp < Date.now()) throw new HttpError(404, 'invite_invalid', 'Lien invalide ou expiré. Demandez un nouveau lien au responsable.');
-  if (r.used) throw new HttpError(410, 'invite_used', 'Ce lien a déjà été utilisé : vos disponibilités sont bien enregistrées. Pour les modifier, demandez un nouveau lien au responsable.');
+  if (!r || r.kind !== kind || r.revoked || r.exp < Date.now()) throw new HttpError(404, 'invite_invalid', 'Lien invalide ou expiré. Demandez un nouveau lien au responsable.');
+  if (r.used) throw new HttpError(410, 'invite_used', INV_KIND[kind].used);
   return r;
 }
-const invPublic = r => ({ id: r.id, nom: r.nom, created: r.created, exp: r.exp, used: r.used || null, revoked: !!r.revoked, dates: JSON.parse(r.dates) });
+const invPublic = r => ({ id: r.id, kind: r.kind, nom: r.nom, poste: r.poste || '', joined: r.joined || null, created: r.created, exp: r.exp, used: r.used || null, revoked: !!r.revoked, dates: JSON.parse(r.dates) });
 
 /* ---------------- routes ---------------- */
 async function route(req, env, url) {
@@ -290,10 +292,17 @@ async function route(req, env, url) {
       role = 'admin';
     }
     const id = newId();
+    let join = null;
+    if (body.join) { // lien unique « rejoindre l'équipe » : réservé, puis libéré si l'inscription échoue
+      join = await inviteByToken(env, body.join, 'join');
+      const c = await env.DB.prepare("UPDATE invites SET used = ?1, uid = ?2 WHERE id = ?3 AND kind = 'join' AND used IS NULL AND revoked = 0 AND exp > ?1").bind(Date.now(), id, join.id).run();
+      if (c.meta.changes !== 1) throw new HttpError(410, 'invite_used', INV_KIND.join.used);
+    }
     try {
       await env.DB.prepare('INSERT INTO users(id,email,name,pw,role,created) VALUES(?1,?2,?3,?4,?5,?6)')
         .bind(id, email, body.name.trim(), await hashPw(body.password), role, Date.now()).run();
     } catch {
+      if (join) await env.DB.prepare('UPDATE invites SET used = NULL, uid = NULL WHERE id = ?1').bind(join.id).run();
       // anti-énumération : message générique
       throw new HttpError(400, 'signup_failed', 'Inscription impossible avec ces informations. Si vous avez déjà un compte, connectez-vous.');
     }
@@ -332,17 +341,24 @@ async function route(req, env, url) {
     return json({ titre: d.titre, blocs: Array.isArray(d.blocs) ? d.blocs : [], publieAt: d.publieAt });
   }
 
+  /* --- lien « rejoindre l'équipe » : informations pour pré-remplir l'inscription --- */
+  if (p === 'invite/join-info' && method === 'POST') {
+    await limit(env, 'inv:' + ipOf(req), 60, 600_000);
+    const r = await inviteByToken(env, body.t, 'join');
+    return json({ nom: r.nom, poste: r.poste || '' });
+  }
+
   /* --- lien personnel de disponibilités (sans compte, usage unique) --- */
   if (p === 'invite/info' && method === 'POST') {
     await limit(env, 'inv:' + ipOf(req), 60, 600_000);
-    const r = await inviteByToken(env, body.t);
+    const r = await inviteByToken(env, body.t, 'dispo');
     const today = isoDay(new Date());
     return json({ nom: r.nom, dates: JSON.parse(r.dates).filter(d => d >= today), exp: r.exp });
   }
   if (p === 'invite/submit' && method === 'POST') {
     await limit(env, 'inv:' + ipOf(req), 60, 600_000);
     if (body.website) return json({ ok: true }); // honeypot
-    const r = await inviteByToken(env, body.t);
+    const r = await inviteByToken(env, body.t, 'dispo');
     const allowed = new Set(JSON.parse(r.dates)), items = {};
     if (!isObj(body.items)) throw new HttpError(400, 'invalid_argument', 'Réponses invalides.');
     for (const [k, v] of Object.entries(body.items)) {
@@ -438,24 +454,30 @@ async function route(req, env, url) {
   if (p.startsWith('invites')) {
     if (u.level !== 'admin') throw new HttpError(403, 'permission_denied', 'Réservé aux responsables (2FA active).');
     if (p === 'invites' && method === 'GET') {
-      const { results } = await env.DB.prepare('SELECT * FROM invites ORDER BY created DESC LIMIT 300').all();
+      const kind = url.searchParams.get('kind') === 'join' ? 'join' : 'dispo';
+      const { results } = await env.DB.prepare('SELECT i.*, u.name AS joined FROM invites i LEFT JOIN users u ON u.id = i.uid WHERE i.kind = ?1 ORDER BY i.created DESC LIMIT 300').bind(kind).all();
       return json({ invites: results.map(invPublic) });
     }
     const mois = Math.min(6, Math.max(1, parseInt(body.mois, 10) || 3));
     if (p === 'invites/create' && method === 'POST') {
       if (!str(body.nom, 2, 60)) throw new HttpError(400, 'invalid_argument', 'Nom : 2 à 60 caractères.');
-      const dates = sundays(mois);
-      if (!dates.length) throw new HttpError(400, 'invalid_argument', 'Aucun dimanche sur la période.');
+      const kind = body.kind === 'join' ? 'join' : 'dispo';
+      const dates = kind === 'join' ? [] : sundays(mois);
+      if (kind === 'dispo' && !dates.length) throw new HttpError(400, 'invalid_argument', 'Aucun dimanche sur la période.');
+      const poste = kind === 'join' && typeof body.poste === 'string' ? body.poste.trim().slice(0, 60) : null;
       const id = 'inv' + hex(rand(8)), t = newToken(), now = Date.now();
-      await env.DB.prepare('INSERT INTO invites(id,h,nom,dates,by,created,exp) VALUES(?1,?2,?3,?4,?5,?6,?7)')
-        .bind(id, await sha256(t), body.nom.trim(), JSON.stringify(dates), u.id, now, now + INV_DAYS * 864e5).run();
+      await env.DB.prepare('INSERT INTO invites(id,h,nom,dates,by,created,exp,kind,poste) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)')
+        .bind(id, await sha256(t), body.nom.trim(), JSON.stringify(dates), u.id, now, now + INV_KIND[kind].days * 864e5, kind, poste).run();
       return json({ id, token: t });
     }
     if (p === 'invites/renew' && method === 'POST') { // nouveau lien pour la même personne (l'ancien devient invalide)
       const id = invId(body.id), t = newToken(), now = Date.now();
-      const r = await env.DB.prepare('UPDATE invites SET h = ?1, dates = ?2, created = ?3, exp = ?4, used = NULL, revoked = 0 WHERE id = ?5')
-        .bind(await sha256(t), JSON.stringify(sundays(mois)), now, now + INV_DAYS * 864e5, id).run();
-      if (r.meta.changes !== 1) throw new HttpError(404, 'not_found', 'Lien introuvable.');
+      const cur = await env.DB.prepare('SELECT kind, uid FROM invites WHERE id = ?1').bind(id).first();
+      if (!cur) throw new HttpError(404, 'not_found', 'Lien introuvable.');
+      if (cur.uid) throw new HttpError(400, 'invalid_argument', 'Cette personne a déjà rejoint la plateforme.');
+      const dates = cur.kind === 'join' ? [] : sundays(mois);
+      await env.DB.prepare('UPDATE invites SET h = ?1, dates = ?2, created = ?3, exp = ?4, used = NULL, revoked = 0 WHERE id = ?5')
+        .bind(await sha256(t), JSON.stringify(dates), now, now + INV_KIND[cur.kind].days * 864e5, id).run();
       return json({ id, token: t });
     }
     if (p === 'invites/revoke' && method === 'POST') {

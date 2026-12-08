@@ -184,6 +184,49 @@
     (login ? $('au-email') : $('au-name')).focus();
   }
 
+  /* ---------------- lien unique « rejoindre l'équipe » ---------------- */
+  async function joinScreen(t) {
+    $('h').textContent = 'Rejoindre l’équipe PCC';
+    $('sub').textContent = 'Votre lien d’invitation personnel.';
+    root().innerHTML = '<div class="auth"><div class="skel"></div></div>';
+    let info;
+    try { info = await api('invite/join-info', { t }); }
+    catch (e) {
+      root().innerHTML = `<div class="auth"><div class="panel stackf"><h2>${e.code === 'invite_used' ? 'Lien déjà utilisé' : 'Lien inutilisable'}</h2><p>${esc(e.message)}</p><button class="btn" type="button" id="jn-login">Aller à la connexion</button></div></div>`;
+      $('jn-login').onclick = () => { history.replaceState(null, '', '/'); authScreen('login'); };
+      return;
+    }
+    $('h').textContent = 'Bienvenue ' + info.nom + ' !';
+    $('sub').textContent = 'Vous êtes invité(e) à rejoindre l’équipe de la PCC' + (info.poste ? ' (' + info.poste + ')' : '') + '. Une seule étape : créez votre accès.';
+    root().innerHTML = `<div class="auth"><form class="panel stackf" id="jn" novalidate>
+      <h2>Créer mon accès</h2>
+      <label>Prénom et nom *<input id="jn-name" autocomplete="name" maxlength="60" value="${esc(info.nom)}" required></label>
+      <label>Adresse e-mail *<input id="jn-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="254" required><small class="mute">Elle servira à vous reconnecter.</small></label>
+      <label>Choisissez un mot de passe *<input id="jn-pw" type="password" autocomplete="new-password" minlength="10" maxlength="200" required><small class="mute">10 caractères minimum. Votre téléphone peut le mémoriser.</small></label>
+      <label class="chk"><input type="checkbox" id="jn-show"> <span>Afficher le mot de passe</span></label>
+      <label class="hp" aria-hidden="true">Site web<input id="jn-web" tabindex="-1" autocomplete="off"></label>
+      <label class="chk"><input type="checkbox" id="jn-ok"> <span>J’accepte les <a href="/cgu.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
+      <div class="msg err" id="jn-msg" role="alert" hidden></div>
+      <button class="btn" type="submit">Rejoindre l’équipe</button>
+      <p class="mute" style="margin:0">Vous avez déjà un compte ? <a href="/" id="jn-sw">Se connecter</a></p>
+    </form></div>`;
+    $('jn-show').onchange = e => { $('jn-pw').type = e.target.checked ? 'text' : 'password'; };
+    $('jn-sw').onclick = e => { e.preventDefault(); history.replaceState(null, '', '/'); authScreen('login'); };
+    const f = $('jn');
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const name = $('jn-name').value.trim(), email = $('jn-email').value.trim(), pw = $('jn-pw').value;
+      if (name.length < 2) return showMsg('jn-msg', 'Indiquez votre nom (2 caractères minimum).');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showMsg('jn-msg', 'Adresse e-mail invalide.');
+      if (pw.length < 10) return showMsg('jn-msg', 'Mot de passe : 10 caractères minimum.');
+      if (!$('jn-ok').checked) return showMsg('jn-msg', 'Acceptez les conditions pour continuer.');
+      busy(f, true); showMsg('jn-msg', '');
+      try { await api('signup', { name, email, password: pw, consent: true, join: t, website: $('jn-web').value }); location.replace('/'); }
+      catch (err) { busy(f, false); showMsg('jn-msg', err.message); }
+    };
+    $('jn-email').focus();
+  }
+
   /* ---------------- barre de compte + « Mon compte » ---------------- */
   function accountBar() {
     const top = document.querySelector('header .wrap');
@@ -219,6 +262,7 @@
         <label>Nouveau mot de passe<input type="password" id="ac-new" autocomplete="new-password" minlength="10"></label>
         <div class="msg" id="ac-pw-msg" hidden></div>
         <button class="btn" type="button" id="ac-pw">Mettre à jour</button></section>
+      ${standalone() ? '' : `<section class="panel stackf"><h3>Application sur le téléphone</h3>${HOWTO}${bip ? '<button class="btn" type="button" id="ac-pwa">Installer maintenant</button>' : ''}</section>`}
       ${me.admin ? '<section class="panel stackf"><h3>Comptes des membres</h3><div id="ac-mem" class="stackf"><div class="skel"></div></div></section>' : ''}
       <section class="panel stackf"><h3>Supprimer mon compte</h3>
         <p class="mute" style="margin:0">Supprime votre compte et vos données personnelles (disponibilités, candidature, remarques). Action définitive.</p>
@@ -243,6 +287,7 @@
       try { await api('account/delete', { password: $('ac-delpw').value }); location.replace('/'); }
       catch (e) { showMsg('ac-del-msg', e.message); b.disabled = false; }
     };
+    if ($('ac-pwa')) $('ac-pwa').onclick = () => { dlg.close(); install(); };
     if (me.admin) loadMembers();
     dlg.showModal();
   }
@@ -307,17 +352,51 @@
     } catch (e) { box.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
   }
 
+  /* ---------------- application installable (écran d'accueil) ---------------- */
+  let bip = null;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const HOWTO = isIOS
+    ? '<ol><li>Ouvrez ce site dans <b>Safari</b>.</li><li>Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut).</li><li>Choisissez <b>« Sur l’écran d’accueil »</b>, puis <b>Ajouter</b>.</li></ol>'
+    : '<ol><li>Ouvrez le menu du navigateur (<b>⋮</b> en haut à droite dans Chrome).</li><li>Choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Confirmez : l’icône PCC apparaît sur votre écran d’accueil.</li></ol>';
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; installUI(); });
+  addEventListener('appinstalled', () => { bip = null; $('pwa-b')?.remove(); });
+  if ('serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* facultatif */ }); });
+  async function install() {
+    if (bip) { bip.prompt(); const r = await bip.userChoice.catch(() => null); bip = null; if (r?.outcome === 'accepted') $('pwa-b')?.remove(); return; }
+    let d = $('pwa-dlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'pwa-dlg'; d.className = 'acct-dlg'; d.setAttribute('aria-labelledby', 'pwa-t'); document.body.append(d); }
+    d.innerHTML = `<div class="stackf"><h2 id="pwa-t">Installer PCC sur votre téléphone</h2>${HOWTO}<p class="mute" style="margin:0">L’application s’ouvre ensuite en plein écran, comme une application classique.</p><button class="btn" type="button" id="pwa-x">J’ai compris</button></div>`;
+    $('pwa-x').onclick = () => d.close();
+    d.showModal();
+  }
+  function installUI() {
+    if (standalone() || $('pwa-b')) return;
+    if (!bip && !isIOS) return;
+    const top = document.querySelector('header .wrap'); if (!top) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'pwa-b'; b.className = 'btn sm onband pwa-b';
+    b.textContent = 'Installer l’application sur l’écran d’accueil';
+    b.onclick = install; top.append(b);
+  }
+
   /* ---------------- démarrage ---------------- */
   const ready = (async () => {
+    installUI();
     for (;;) {
       try {
         const r = await api('me');
         me = r.user;
+        if (/^#rejoindre-/.test(location.hash)) history.replaceState(null, '', '/'); // déjà connecté : lien ignoré
         accountBar();
         tick();
         return;
       } catch (e) {
-        if (e.status === 401) { authScreen(location.hash === '#inscription' ? 'signup' : 'login'); return new Promise(() => {}); }
+        if (e.status === 401) {
+          const jm = /^#rejoindre-([A-Za-z0-9_-]{32})$/.exec(location.hash);
+          if (jm) joinScreen(jm[1]); else authScreen(location.hash === '#inscription' ? 'signup' : 'login');
+          return new Promise(() => {});
+        }
         root().innerHTML = `<div class="empty"><h2>Service momentanément indisponible</h2><p>${esc(e.message)}</p><p><button class="btn" type="button" id="rt">Réessayer</button></p></div>`;
         await new Promise(res => { $('rt').onclick = res; });
       }

@@ -19,8 +19,9 @@
       document.title = j.titre + ' · PCC';
       document.getElementById('h').textContent = j.titre;
       document.getElementById('sub').textContent = 'Publié le ' + new Date(j.publieAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-      app.innerHTML = `<article class="rep cr stackf">${j.blocs.filter(b => b.t !== 'h1').map(html).join('')}</article><p><button class="btn ghost" type="button" id="pr">Imprimer / PDF</button></p>`;
+      app.innerHTML = `<article class="rep cr stackf">${j.blocs.filter(b => b.t !== 'h1').map(html).join('')}</article><p class="row"><button class="btn" type="button" id="pdf">Télécharger le PDF</button><button class="btn ghost" type="button" id="pr">Imprimer</button></p>`;
       document.getElementById('pr').onclick = () => window.print();
+      document.getElementById('pdf').onclick = () => window.PCCPDF.download(j.blocs, { title: j.titre, filename: 'rapport-' + j.titre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) });
     } catch (e) { stop('Rapport indisponible', e.name === 'AbortError' ? 'Le serveur ne répond pas. Réessayez.' : 'Connexion impossible. Vérifiez votre réseau.'); }
     finally { clearTimeout(timer); }
   })();

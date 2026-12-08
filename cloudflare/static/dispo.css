@@ -12,4 +12,4 @@ main.wrap{padding-top:20px;padding-bottom:24px}
 .done h2{margin-bottom:8px}
 @media (max-width:520px){.slot{grid-template-columns:1fr}.seg button{flex:1}}
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
-@media print{.band{background:none;color:#000}.site-foot,#pr{display:none}}
+@media print{.band{background:none;color:#000}.site-foot,#pr,#pdf{display:none}}

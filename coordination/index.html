@@ -84,8 +84,42 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .msg{padding:10px 14px;border-radius:8px;font-weight:600}
 .msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .msg.err{background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)}
-.rp-f{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;gap:8px;align-items:center}.rp-st{font:700 18px/1.2 Sora,system-ui,sans-serif;flex:1 1 14em;width:auto;border-color:transparent;background:transparent;padding:6px 8px}.rp-st:hover{border-color:var(--line)}.rp-title{font:700 20px/1.25 Sora,system-ui,sans-serif;margin-top:4px}.rp-tw{overflow-x:auto;max-width:100%}.rp-t{border-collapse:collapse;width:100%;font-size:14px}.rp-t th,.rp-t td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.rp-t th{background:var(--surf)}
-@media(max-width:560px){.rp-f{grid-template-columns:minmax(0,1fr) auto}.rp-f>input:first-child{grid-column:1/-1;font-weight:600}}
+.rp-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.rp-st{font:700 18px/1.2 Sora,system-ui,sans-serif;flex:1 1 14em;width:auto;border-color:transparent;background:transparent;padding:6px 8px}.rp-st:hover{border-color:var(--line)}.rp-title{font:700 20px/1.25 Sora,system-ui,sans-serif;margin-top:4px}.rp-tw{overflow-x:auto;max-width:100%}.rp-t{border-collapse:collapse;width:100%;font-size:14px}.rp-t th,.rp-t td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.rp-t th{background:var(--surf)}
+.rp-top{justify-content:space-between}.rp-top .seg button{min-height:40px;padding:0 16px}
+.rp-back{display:inline-flex;align-items:center;justify-self:start;text-decoration:none}
+.rp-name{color:#fff;margin-top:10px}.prog{height:6px;margin-top:12px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}.prog>i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .3s}
+@media(prefers-reduced-motion:reduce){.prog>i{transition:none}}
+.rp-pct{color:#ddd;font-size:14px;font-weight:600}
+.rp-sec{padding:0}.rp-sec>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;min-height:52px;cursor:pointer;list-style:none;font:700 17px/1.2 Sora,system-ui,sans-serif}
+.rp-sec>summary::-webkit-details-marker{display:none}.rp-sec>summary>span:first-child::before{content:'▸';display:inline-block;width:1.1em;color:var(--mute);transition:transform .15s}.rp-sec[open]>summary>span:first-child::before{transform:rotate(90deg)}
+.rp-body{padding:0 16px 16px}
+.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));gap:12px}.rp-grid label{font-size:15px}
+.rp-ta{min-height:88px;resize:vertical;overflow:hidden;line-height:1.5}
+.rp-bar{position:sticky;bottom:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);border-radius:0 0 14px 14px}
+.rp-acts .btn{flex:1 1 12em}.rp-file{display:inline-flex;align-items:center;cursor:pointer}
+.rp-li{color:inherit;text-decoration:none}
+@media(max-width:860px){.rp-open>aside{display:none}.dbapp.rp-list>section{order:0}}
+@media(max-width:560px){.rp-ed .pane{padding:12px}.rp-ed .sheet-head{padding:16px}.rp-body{padding:0 12px 14px}.rp-sec>summary{padding:12px}}
+.inv-new{border-color:var(--pri)}.inv-acts .btn{flex:1 1 10em;justify-content:center}
+.dlg i{font-style:normal;font-weight:700;display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:5px;margin:0 2px 0 8px;background:var(--surf)}
+.dtw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;max-width:100%;-webkit-overflow-scrolling:touch}
+.dt{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
+.dt th,.dt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;text-align:center;white-space:nowrap}
+.dt thead th{background:var(--surf);font-weight:700;padding:6px 4px;min-width:2.6em;line-height:1.1}
+.dt thead th small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.dt .dt-m{text-transform:capitalize;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.dt .dt-n{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;padding:8px 10px;min-width:8.5em;max-width:12em;overflow:hidden;text-overflow:ellipsis;font-weight:600;box-shadow:2px 0 0 var(--line)}
+.dt thead .dt-n{background:var(--surf);z-index:2}
+.dt td{height:38px;min-width:2.6em;font-weight:700}
+.dt .d-oui,.dlg .d-oui{background:color-mix(in srgb,var(--ok) 22%,var(--bg));color:var(--ok)}
+.dt .d-peut,.dlg .d-peut{background:color-mix(in srgb,var(--warn) 22%,var(--bg));color:var(--warn)}
+.dt .d-non,.dlg .d-non{background:color-mix(in srgb,var(--hot) 12%,var(--bg));color:var(--hot)}
+.dt .d-nr{color:var(--mute);font-weight:400}
+.dt .dt-ev small{color:var(--pri)}
+.dt tfoot th,.dt tfoot td{background:var(--surf);border-bottom:0}
+.dt .dt-t{color:var(--ok)}.dt .dt-t.zero{color:var(--hot)}.dt .dt-t small{display:block;font-size:11px;color:var(--warn);font-weight:600}
+.dt-c{font-size:12px;cursor:help}
+@media(max-width:560px){.dt .dt-n{min-width:6.5em;max-width:8em;font-size:13px;padding:6px 8px}.dt td,.dt thead th{min-width:2.3em}}
 .share{display:flex;gap:8px;flex-wrap:wrap}
 .share code{flex:1 1 16em;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;overflow-wrap:anywhere}
 .form{max-width:720px;margin:0 auto}
@@ -274,7 +308,7 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { rpMsg:null, rapports:[], rapportsPub:[], rpEdit:null, rpNew:null, rpDirty:false, rpDel:null, rpPubOk:false, inv:null, invNew:null, invNom:'', invMois:'3', minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
+const S = { inv:{dispo:null, join:null}, invNew:{dispo:null, join:null}, invF:{dispo:{nom:'', mois:'3'}, join:{nom:'', poste:''}}, invLoading:{}, rpOrg:false, rpClosed:new Set(), rpImp:null, rpMsg:null, rapports:[], rapportsPub:[], rpEdit:null, rpNew:null, rpDirty:false, rpDel:null, rpPubOk:false, minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
 try{ S.latin = localStorage.getItem('pcc-latin')==='1'; }catch(e){}
 
 function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live|debriefing|minuteur|rapports)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
@@ -561,7 +595,7 @@ function bindAdmin(ev){
   if($('cp-l2')) $('cp-l2').onclick=()=>copy($('lnk2').textContent, $('l-msg'));
   bindCheck(ev); bindOrdre(ev); bindEquipe(ev);
   if($('dl-md')){
-    const s=stats(ev.id), md=reportMd(ev,s), name='rapport-'+(ev.date||'')+'-'+ev.titre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+    const s=stats(ev.id), md=reportMd(ev,s), name='rapport-'+(ev.date||'')+'-'+ev.titre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
     const dl = async (filename, data) => { const m=$('rep-msg'); try{ const d=await claude.use('downloads'); if(!d){ m.textContent='Téléchargement indisponible ici : utilisez « Copier le texte ».'; return; } await d.save({filename, data}); m.textContent='Rapport enregistré.'; }catch(e){ m.textContent = e?.code==='declined'?'Téléchargement annulé.':'Téléchargement impossible : utilisez « Copier le texte ».'; } };
     $('dl-md').onclick=()=>dl(name+'.md', md);
     $('dl-html').onclick=()=>dl(name+'.html', `<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc('Rapport — '+ev.titre)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#141414}h1,h2{color:#4a2c4f}</style><body>${root.querySelector('.rep').innerHTML.replace(/<h3/g,'<h2').replace(/<\/h3>/g,'</h2>').replace(/<p><b>/,`<h1>${esc('Rapport — '+ev.titre)}</h1><p>${esc(fdate(ev.date))}${ev.lieu?' · '+esc(ev.lieu):''}</p><p><b>`)}</body></html>`);
@@ -664,74 +698,98 @@ function slots(){
   S.events.filter(e => (e.date||'') >= t && new Date(e.date+'T12:00').getDay()!==0).forEach(e => out.push({key:'ev-'+e.id, date:e.date, title:e.titre+(e.heure?' · '+e.heure:''), sub:fdate(e.date)}));
   return out.sort((a,b) => a.date.localeCompare(b.date));
 }
-/* ---------- Liens personnels de disponibilités (Cloudflare) ---------- */
+/* ---------- Liens personnels à usage unique (Cloudflare) : disponibilités et « rejoindre l'équipe » ---------- */
 const INV_ON = () => S.admin && typeof window.PCC_API === 'function';
 const tsD = ts => new Date(ts).toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
-async function invLoad(){ if(S.invLoading) return; S.invLoading = true; try{ S.inv = (await window.PCC_API('invites')).invites; }catch(e){ S.inv = {err:e.message}; } S.invLoading = false; render(); }
+const INV_K = {
+  dispo: {titre:'Liens personnels de disponibilités', desc:'Un lien unique par membre, utilisable une seule fois et valable 30 jours. La personne indique ses disponibilités pour chaque dimanche de la période, sans créer de compte. Ses réponses apparaissent dans le tableau ci-dessous.', path:'/dispo#', btn:'Générer le lien',
+    msg: N => `Bonjour ${N.nom}, voici ton lien personnel pour indiquer tes disponibilités des dimanches (PCC). Il ne fonctionne qu’une fois : ${N.url}`},
+  join: {titre:'Ajouter des personnes à l’équipe', desc:'Notez le nom de la personne : un lien unique est créé. En l’ouvrant, elle crée son accès en une étape (nom déjà rempli, e-mail et mot de passe), puis arrive directement dans la plateforme. Valable 14 jours, utilisable une seule fois.', path:'/#rejoindre-', btn:'Créer le lien d’accès',
+    msg: N => `Bonjour ${N.nom}, bienvenue dans l’équipe de la PCC ! Voici ton lien personnel pour rejoindre la plateforme (il ne fonctionne qu’une fois) : ${N.url}`},
+};
+async function invLoad(kind){ if(S.invLoading[kind]) return; S.invLoading[kind] = true; try{ S.inv[kind] = (await window.PCC_API('invites?kind=' + kind)).invites; }catch(e){ S.inv[kind] = {err:e.message}; } S.invLoading[kind] = false; render(); }
 function invStatus(i){
+  if(i.kind === 'join' && i.used) return `<span class="tag ok">A rejoint le ${esc(tsD(i.used))}${i.joined && i.joined !== i.nom ? ' (' + esc(i.joined) + ')' : ''}</span>`;
   if(i.revoked) return '<span class="tag">Révoqué</span>';
   if(i.used) return `<span class="tag ok">Rempli le ${esc(tsD(i.used))}</span>`;
   if(i.exp < Date.now()) return '<span class="tag hot">Expiré</span>';
   return `<span class="tag warn">En attente · expire le ${esc(tsD(i.exp))}</span>`;
 }
-function invPanel(){
+function invPanel(kind){
   if(!INV_ON()) return '';
-  if(S.inv === null) invLoad();
-  const N = S.invNew, list = Array.isArray(S.inv) ? S.inv : [];
-  const msgTxt = N ? `Bonjour ${N.nom}, voici ton lien personnel pour indiquer tes disponibilités des dimanches (PCC). Il ne fonctionne qu’une fois : ${N.url}` : '';
-  return `<section class="panel stackf" aria-labelledby="inv-t"><h2 id="inv-t">Liens personnels</h2>
-    <p class="mute" style="margin:0">Un lien unique par membre, utilisable une seule fois et valable 30 jours. La personne indique ses disponibilités pour chaque dimanche de la période, sans créer de compte. Ses réponses apparaissent dans la vue d’équipe.</p>
-    <div class="grid2"><label>Nom du membre *<input id="d-inv-nom" maxlength="60" value="${esc(S.invNom)}" autocomplete="off"></label>
-      <label>Période<select id="d-inv-mois">${[['1','Ce mois-ci'],['2','2 mois'],['3','3 mois'],['6','6 mois']].map(([v,l]) => `<option value="${v}"${S.invMois===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
-    <div class="row"><button class="btn sm" id="d-inv-go">Générer le lien</button><span id="d-inv-msg" role="status"></span></div>
-    ${N ? `<div class="item" style="border-color:var(--pri)"><b>Lien pour ${esc(N.nom)}</b>
-      <input id="d-inv-url" readonly value="${esc(N.url)}" aria-label="Lien personnel">
-      <p class="mute" style="margin:0">À envoyer uniquement à cette personne. Il ne sera plus affiché ensuite ; en cas de perte, générez un nouveau lien.</p>
-      <div class="row"><button class="btn sm" id="d-inv-cp">Copier le lien</button>${extLink(wa(msgTxt), 'Envoyer sur WhatsApp')}<button class="btn ghost sm" id="d-inv-x">Fermer</button><span id="d-inv-cpm" role="status" class="mute"></span></div></div>` : ''}
-    ${S.inv && S.inv.err ? `<div class="msg err">${esc(S.inv.err)}</div>` : S.inv === null ? '<div class="skel"></div>' : list.length ? `<div class="stackf">${list.map(i => `<div class="item"><div class="row" style="justify-content:space-between"><div><b>${esc(i.nom)}</b> ${invStatus(i)}<br><small class="mute">${i.dates.length} dimanche(s) · créé le ${esc(tsD(i.created))}</small></div>
-      <div class="row">${!i.used && !i.revoked && i.exp > Date.now() ? `<button class="btn ghost sm" data-inv="revoke|${i.id}">Révoquer</button>` : ''}<button class="btn ghost sm" data-inv="renew|${i.id}">Nouveau lien</button><button class="btn ghost sm" data-inv="delete|${i.id}">Supprimer</button></div></div></div>`).join('')}</div>` : '<p class="mute" style="margin:0">Aucun lien généré pour l’instant.</p>'}
+  const K = INV_K[kind], L = S.inv[kind], N = S.invNew[kind], list = Array.isArray(L) ? L : [], f = S.invF[kind];
+  if(L === null) invLoad(kind);
+  const extra = kind === 'dispo'
+    ? `<label>Période<select id="d-${kind}-mois">${[['1','Ce mois-ci'],['2','2 mois'],['3','3 mois'],['6','6 mois']].map(([v,l]) => `<option value="${v}"${f.mois===v?' selected':''}>${l}</option>`).join('')}</select></label>`
+    : `<label>Service (facultatif)<select id="d-${kind}-poste"><option value="">—</option>${POSTES.map(x => `<option${f.poste===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+  return `<section class="panel stackf" aria-labelledby="inv-${kind}-t"><h2 id="inv-${kind}-t">${K.titre}</h2>
+    <p class="mute" style="margin:0">${K.desc}</p>
+    <form class="stackf" id="d-${kind}-f" novalidate><div class="grid2"><label>Nom de la personne *<input id="d-${kind}-nom" maxlength="60" value="${esc(f.nom)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>${extra}</div>
+    <div class="row"><button class="btn" id="d-${kind}-go">${K.btn}</button><span id="d-${kind}-msg" role="status"></span></div></form>
+    ${N ? `<div class="item inv-new"><b>Lien pour ${esc(N.nom)}</b>
+      <input id="d-${kind}-url" readonly value="${esc(N.url)}" aria-label="Lien personnel">
+      <p class="mute" style="margin:0">À envoyer uniquement à cette personne. Il ne sera plus affiché ensuite ; en cas de perte, créez un nouveau lien.</p>
+      <div class="row inv-acts">${extLink(wa(K.msg(N)), 'Envoyer sur WhatsApp', 'btn')}<button class="btn ghost" data-invcp="${kind}">Copier le lien</button>${navigator.share ? `<button class="btn ghost" data-invsh="${kind}">Partager…</button>` : ''}<button class="btn ghost sm" data-invx="${kind}">Fermer</button></div><span id="d-${kind}-cpm" role="status" class="mute"></span></div>` : ''}
+    ${L && L.err ? `<div class="msg err">${esc(L.err)}</div>` : L === null ? '<div class="skel"></div>' : list.length ? `<div class="stackf">${list.map(i => `<div class="item"><div class="row" style="justify-content:space-between"><div><b>${esc(i.nom)}</b> ${invStatus(i)}<br><small class="mute">${kind === 'dispo' ? `${i.dates.length} dimanche(s)` : esc(i.poste || 'Équipe PCC')} · créé le ${esc(tsD(i.created))}</small></div>
+      <div class="row">${!i.used && !i.revoked && i.exp > Date.now() ? `<button class="btn ghost sm" data-inv="${kind}|revoke|${i.id}">Révoquer</button>` : ''}${kind === 'join' && i.used ? '' : `<button class="btn ghost sm" data-inv="${kind}|renew|${i.id}">Nouveau lien</button>`}<button class="btn ghost sm" data-inv="${kind}|delete|${i.id}">Supprimer</button></div></div></div>`).join('')}</div>` : '<p class="mute" style="margin:0">Aucun lien pour l’instant.</p>'}
   </section>`;
 }
-function bindInv(){
+function bindInv(kind){
   if(!INV_ON()) return;
-  const $ = id => document.getElementById(id), m = (t, ok) => { const e = $('d-inv-msg'); e.className = ok ? 'mute' : 'msg err'; e.textContent = t; };
-  const done = (r, nom) => { S.invNew = {nom, url: location.origin + '/dispo#' + r.token}; S.inv = null; };
-  $('d-inv-nom').oninput = e => { S.invNom = e.target.value; };
-  $('d-inv-mois').onchange = e => { S.invMois = e.target.value; };
-  $('d-inv-go').onclick = async () => {
-    const nom = $('d-inv-nom').value.trim(), b = $('d-inv-go');
-    if(nom.length < 2){ m('Indiquez le nom du membre (2 caractères minimum).'); $('d-inv-nom').focus(); return; }
+  const $ = id => document.getElementById(id), f = S.invF[kind], m = (t, ok) => { const e = $(`d-${kind}-msg`); e.className = ok ? 'mute' : 'msg err'; e.textContent = t; };
+  const done = (r, nom) => { S.invNew[kind] = {nom, url: location.origin + INV_K[kind].path + r.token}; S.inv[kind] = null; document.activeElement?.blur?.(); }; // libère le garde de saisie pour afficher le lien
+  $(`d-${kind}-nom`).oninput = e => { f.nom = e.target.value; };
+  if($(`d-${kind}-mois`)) $(`d-${kind}-mois`).onchange = e => { f.mois = e.target.value; };
+  if($(`d-${kind}-poste`)) $(`d-${kind}-poste`).onchange = e => { f.poste = e.target.value; };
+  $(`d-${kind}-f`).onsubmit = async e => { e.preventDefault();
+    const nom = $(`d-${kind}-nom`).value.trim(), b = $(`d-${kind}-go`);
+    if(b.disabled) return;
+    if(nom.length < 2){ m('Indiquez le nom de la personne (2 caractères minimum).'); $(`d-${kind}-nom`).focus(); return; }
     b.disabled = true;
-    try{ done(await window.PCC_API('invites/create', {nom, mois:S.invMois}), nom); S.invNom = ''; render(); }
-    catch(e){ m(e.message); b.disabled = false; }
+    try{ done(await window.PCC_API('invites/create', {kind, nom, mois:f.mois, poste:f.poste}), nom); f.nom = ''; render(); }
+    catch(err){ m(err.message); b.disabled = false; }
   };
-  if($('d-inv-cp')) $('d-inv-cp').onclick = async () => { try{ await navigator.clipboard.writeText(S.invNew.url); $('d-inv-cpm').textContent = 'Copié.'; }catch(e){ $('d-inv-url').select(); $('d-inv-cpm').textContent = 'Copie impossible : le lien est sélectionné, copiez-le manuellement.'; } };
-  if($('d-inv-x')) $('d-inv-x').onclick = () => { S.invNew = null; render(); };
-  root.querySelectorAll('[data-inv]').forEach(b => b.onclick = async () => {
-    const [a, id] = b.dataset.inv.split('|'), it = (S.inv||[]).find(x => x.id===id);
-    if(a==='delete' && !confirm(`Supprimer le lien de ${it?.nom||'ce membre'} et ses disponibilités ?`)) return;
-    if(a==='renew' && !confirm(`Générer un nouveau lien pour ${it?.nom||'ce membre'} ? L’ancien ne fonctionnera plus.`)) return;
+  root.querySelectorAll(`[data-invcp="${kind}"]`).forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(S.invNew[kind].url); $(`d-${kind}-cpm`).textContent = 'Copié.'; }catch(e){ $(`d-${kind}-url`).select(); $(`d-${kind}-cpm`).textContent = 'Le lien est sélectionné : copiez-le manuellement.'; } });
+  root.querySelectorAll(`[data-invsh="${kind}"]`).forEach(b => b.onclick = () => { const N = S.invNew[kind]; navigator.share({title:'PCC', text:INV_K[kind].msg(N)}).catch(() => {}); });
+  root.querySelectorAll(`[data-invx="${kind}"]`).forEach(b => b.onclick = () => { S.invNew[kind] = null; render(); });
+  root.querySelectorAll(`[data-inv^="${kind}|"]`).forEach(b => b.onclick = async () => {
+    const [, a, id] = b.dataset.inv.split('|'), it = (S.inv[kind]||[]).find(x => x.id===id);
+    if(a==='delete' && !confirm(`Supprimer le lien de ${it?.nom||'cette personne'}${kind==='dispo' ? ' et ses disponibilités' : ''} ?`)) return;
+    if(a==='renew' && !confirm(`Créer un nouveau lien pour ${it?.nom||'cette personne'} ? L’ancien ne fonctionnera plus.`)) return;
     b.disabled = true;
-    try{ const r = await window.PCC_API('invites/'+a, {id, mois:S.invMois}); if(a==='renew') done(r, it?.nom||''); else S.inv = null; render(); }
+    try{ const r = await window.PCC_API('invites/'+a, {id, mois:f.mois}); if(a==='renew') done(r, it?.nom||''); else S.inv[kind] = null; render(); }
     catch(e){ m(e.message); b.disabled = false; }
   });
+}
+function dispoCols(sl){
+  const today = isoD(new Date()), m = new Map(sl.map(x => [x.key, x]));
+  S.dispos.forEach(d => Object.keys(d.items||{}).forEach(k => { if(/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= today && !m.has(k)) m.set(k, {key:k, date:k, title:fdate(k), sub:'Culte du dimanche'}); }));
+  return [...m.values()].map(x => ({...x, ev: x.key.startsWith('ev-'), lab: x.key.startsWith('ev-') ? (x.title||'').split(' · ')[0].slice(0, 10) : ''})).sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key)).slice(0, 40);
 }
 function renderDispos(){
   document.getElementById('h').textContent = 'Disponibilités PCC';
   document.getElementById('sub').textContent = 'Indiquez pour chaque dimanche et chaque événement de semaine si vous pouvez servir.';
   if(!S.loaded) return root.innerHTML = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
   const sl = slots(), me = S.dispos.find(d => d.id===S.uid) || {}, mi = me.items || {};
-  const who = arr => arr.map(d => esc(d.nom||'Membre')).join(', ');
   const mine = `<section class="panel stackf"><h2>Mes disponibilités</h2>
     <div class="grid2"><label>Votre nom *<input id="d-nom" maxlength="60" value="${esc(me.nom||'')}" autocomplete="name"></label><label>Précision (facultatif)<input id="d-com" maxlength="200" value="${esc(me.com||'')}" placeholder="Ex. seulement le matin"></label></div>
     <div class="row"><button class="btn sm" id="d-save">Enregistrer</button><span id="d-msg" role="status" class="mute"></span></div>
     <div class="slots">${sl.map(x => `<div class="slot"><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div><div class="seg" role="group" aria-label="${esc(x.title)}">${Object.entries(DV).map(([k,v]) => `<button data-dv="${esc(x.key)}|${k}" class="v-${k}" aria-pressed="${mi[x.key]===k}">${v}</button>`).join('')}</div></div>`).join('')}</div></section>`;
-  const team = `<section class="stackf"><div class="row" style="justify-content:space-between"><h2>Vue d’équipe</h2><div class="row">${extLink(wa('PCC : merci d’indiquer vos disponibilités pour les prochains dimanches 👉 '+(SHARE_URL||'')+'#dispos'), 'Relancer sur WhatsApp')}${S.dispos.length?'<button class="btn ghost sm" id="d-csv">Exporter (.csv)</button>':''}</div></div><p class="mute" style="margin:0">${S.dispos.length} membre(s) ont répondu.</p>
-    <div class="slots">${sl.map(x => { const by = v => S.dispos.filter(d => d.items?.[x.key]===v), o = by('oui'), p = by('peut'), n = by('non');
-      return `<div class="slot team"><div><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></div><div><div class="row" style="gap:6px"><span class="tag ok">${o.length} disponible${o.length>1?'s':''}</span><span class="tag warn">${p.length} peut-être</span><span class="tag">${n.length} indisponible${n.length>1?'s':''}</span></div><small>${o.length?who(o):'Personne de confirmé'}${p.length?' · peut-être : '+who(p):''}</small></div></div>`; }).join('')}</div>
+  const cols = dispoCols(sl), mo = [];
+  cols.forEach(c => { const k = c.date.slice(0, 7), l = mo[mo.length - 1]; if(l && l.k === k) l.n++; else mo.push({k, n:1}); });
+  const ppl = S.dispos.slice().sort((a, b) => (a.nom||'').localeCompare(b.nom||'', 'fr'));
+  const CELL = {oui:['✓','d-oui','Disponible'], peut:['?','d-peut','Peut-être'], non:['✗','d-non','Indisponible']};
+  const team = `<section class="stackf"><div class="row" style="justify-content:space-between"><h2>Tableau des disponibilités</h2><div class="row">${extLink(wa('PCC : merci d’indiquer vos disponibilités pour les prochains dimanches 👉 '+(SHARE_URL||'')+'#dispos'), 'Relancer sur WhatsApp')}${S.dispos.length?'<button class="btn ghost sm" id="d-csv">Exporter (.csv)</button>':''}</div></div>
+    <p class="mute" style="margin:0">${ppl.length} personne(s) ont répondu · <span class="dlg"><i class="d-oui">✓</i> disponible <i class="d-peut">?</i> peut-être <i class="d-non">✗</i> indisponible <i>·</i> sans réponse</span></p>
+    ${ppl.length ? `<div class="dtw" tabindex="0" role="region" aria-label="Tableau des disponibilités, défilable horizontalement"><table class="dt"><thead>
+      <tr><th class="dt-n" rowspan="2" scope="col">Nom</th>${mo.map(m => `<th colspan="${m.n}" scope="colgroup" class="dt-m">${esc(new Date(m.k + '-15T12:00').toLocaleDateString('fr-FR', {month:'long', year:'numeric'}))}</th>`).join('')}</tr>
+      <tr>${cols.map(c => `<th scope="col" title="${esc(c.title)}"${c.ev ? ' class="dt-ev"' : ''}><small>${c.ev ? esc(c.lab) : 'dim.'}</small>${+c.date.slice(8)}</th>`).join('')}</tr></thead>
+      <tbody>${ppl.map(d => `<tr><th scope="row" class="dt-n">${esc(d.nom||'Membre')}${d.com ? ` <span class="dt-c" title="${esc(d.com)}">💬</span>` : ''}</th>${cols.map(c => { const v = CELL[d.items?.[c.key]]; return v ? `<td class="${v[1]}" title="${esc((d.nom||'') + ' · ' + c.title + ' : ' + v[2])}">${v[0]}</td>` : `<td class="d-nr" title="${esc((d.nom||'') + ' · ' + c.title + ' : sans réponse')}">·</td>`; }).join('')}</tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row" class="dt-n">Disponibles</th>${cols.map(c => { const o = ppl.filter(d => d.items?.[c.key]==='oui').length, pe = ppl.filter(d => d.items?.[c.key]==='peut').length; return `<td class="dt-t${o ? '' : ' zero'}" title="${o} disponible(s), ${pe} peut-être">${o}${pe ? `<small>+${pe}</small>` : ''}</td>`; }).join('')}</tr></tfoot>
+    </table></div>` : '<div class="panel empty"><h2>Aucune réponse pour l’instant</h2><p>Envoyez des liens personnels ou demandez aux membres de remplir « Mes disponibilités ».</p></div>'}
     ${S.dispos.some(d=>d.com) ? `<details><summary class="mute">Précisions des membres</summary><ul>${S.dispos.filter(d=>d.com).map(d => `<li><b>${esc(d.nom||'Membre')}</b> : ${esc(d.com)}</li>`).join('')}</ul></details>` : ''}</section>`;
-  root.innerHTML = nav('dispos') + `<div class="stackf">${invPanel()}${mine}${team}</div>`;
-  bindInv();
+  root.innerHTML = nav('dispos') + `<div class="stackf">${invPanel('dispo')}${mine}${team}</div>`;
+  bindInv('dispo');
   const $ = id => document.getElementById(id), msg = (t, ok) => { $('d-msg').className = ok ? 'mute' : 'msg err'; $('d-msg').textContent = t; };
   const save = async patch => {
     const nom = $('d-nom').value.trim();
@@ -741,7 +799,7 @@ function renderDispos(){
     try{ S.dispos.some(d => d.id===S.uid) ? await ref.update(body) : await ref.set({items:{}, com:'', ...body}); msg('Enregistré.', true); }
     catch(e){ msg(e?.code==='invalid_argument' ? 'Votre accès ne permet pas d’enregistrer. Demandez l’accès au responsable.' : 'Enregistrement impossible. Réessayez.'); }
   };
-  if($('d-csv')) $('d-csv').onclick = () => saveFile('disponibilites-pcc.csv', csv([['Membre', ...sl.map(x => x.title), 'Précision'], ...S.dispos.map(d => [d.nom||'Membre', ...sl.map(x => DV[d.items?.[x.key]]||''), d.com||''])]), $('d-msg'));
+  if($('d-csv')) $('d-csv').onclick = () => saveFile('disponibilites-pcc.csv', csv([['Membre', ...cols.map(x => x.title), 'Précision'], ...ppl.map(d => [d.nom||'Membre', ...cols.map(x => DV[d.items?.[x.key]]||''), d.com||''])]), $('d-msg'));
   $('d-save').onclick = () => save({com:$('d-com').value.trim().slice(0,200)});
   root.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { const [k,v] = b.dataset.dv.split('|'); b.disabled = true; save({items:{[k]: mi[k]===v ? null : v}}).finally(() => b.disabled = false); });
 }
@@ -794,7 +852,7 @@ function renderRecrut(){
   const st = c => S.suivi['cand~'+c.id]?.statut || 'nouvelle';
   const n = k => S.cands.filter(c => st(c)===k).length;
   const link = (SHARE_URL || '(lien de l’artefact)') + '#candidature';
-  root.innerHTML = nav('recrutement') + `<div class="stackf">
+  root.innerHTML = nav('recrutement') + `<div class="stackf">${invPanel('join')}
     <section class="panel stackf"><h3>Lien de recrutement à diffuser</h3><div class="share"><code id="rl">${esc(link)}</code><button class="btn" id="rl-cp">Copier le lien</button>${extLink(wa('La PCC (coordination du culte) recrute ! Accueil, logistique, technique, sécurité… Proposez votre aide ici : '+link), 'Partager sur WhatsApp', 'btn ghost')}</div><span id="rl-msg" class="mute" role="status"></span><div class="row"><button class="btn ghost sm" id="rl-csv" ${S.cands.length?'':'disabled'}>Exporter (.csv)</button><a class="btn ghost sm" href="#candidature" style="display:inline-flex;align-items:center;text-decoration:none">Voir le formulaire</a></div></section>
     <div class="cnt">${Object.entries(CSTAT).map(([k,v]) => `<div><b>${n(k)}</b><span class="mute">${v}</span></div>`).join('')}</div>
     ${S.cands.length ? S.cands.map(c => `<div class="item"><div class="row" style="justify-content:space-between"><h3>${esc(c.nom)}</h3><span class="mute">${esc(fdt(c.at))}</span></div>
@@ -803,6 +861,7 @@ function renderRecrut(){
       <p>${esc(c.motivation)}</p>
       <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:400">Statut<select data-cs="${esc(c.id)}" style="width:auto">${Object.entries(CSTAT).map(([k,v]) => `<option value="${k}"${k===st(c)?' selected':''}>${v}</option>`).join('')}</select></label>${delBtn('cand', c.id)}</div></div>`).join('')
     : `<div class="panel empty"><h2>Aucune candidature pour l’instant</h2><p>Diffusez le lien de recrutement dans les groupes de l’église.</p></div>`}</div>`;
+  bindInv('join');
   const q = s => root.querySelectorAll(s);
   document.getElementById('rl-csv').onclick = () => saveFile('candidatures-pcc.csv', csv([['Nom','Contact','Groupe','Compétences','Créneaux','Motivation','Statut','Reçue le'], ...S.cands.map(c => [c.nom, c.contact, c.groupe, (c.competences||[]).join(', '), (c.creneaux||[]).join(', '), c.motivation, CSTAT[st(c)], fdt(c.at)])]), document.getElementById('rl-msg'));
   document.getElementById('rl-cp').onclick = async () => { const m = document.getElementById('rl-msg'); try{ await navigator.clipboard.writeText(link); m.textContent = 'Copié.'; }catch(e){ m.textContent = 'Copie impossible : sélectionnez le lien manuellement.'; } };
@@ -1245,7 +1304,8 @@ function dbActRow(i, inId){
 const RP_MODELES = {culte:'Rapport de culte', evenement:'Rapport d’événement', vierge:'Fiche vierge'};
 const RP_MAXROWS = 300;
 const rpSec = (titre, type, extra={}) => ({id:nid('s'), titre, type, contenu:'', champs:[], cols:[], rows:[], ...extra});
-const rpChamps = labels => labels.map(l => ({id:nid('c'), label:l, val:''}));
+const rpChamps = (labels, kb='') => labels.map(l => ({id:nid('c'), label:l, val:'', kb}));
+const rpKb = (sc, c) => c.kb || (/participation|effectif|présen/i.test(sc.titre) ? 'num' : /offrande|dîme|dime|don|montant|recette|dépense/i.test(sc.titre) ? 'dec' : '');
 function rpAuto(ev){ // contenu pré-rempli à partir des données de la plateforme
   const A = {};
   if(!ev) return A;
@@ -1269,8 +1329,8 @@ function rpNew(modele, ev){
   if(ev){ info.champs[0].val = fdate(ev.date) + (ev.heure ? ' à ' + ev.heure : ''); info.champs[1].val = ev.lieu || ''; info.champs[2].val = ev.responsable || ''; }
   secs.push(info);
   if(modele !== 'vierge'){
-    secs.push(rpSec('Participation', 'chiffres', {champs: rpChamps(modele==='culte' ? ['Adultes','Enfants','Nouveaux visiteurs','En ligne'] : ['Participants','Bénévoles','Invités'])}));
-    if(modele==='culte') secs.push(rpSec('Offrandes', 'chiffres', {champs: rpChamps(['Offrandes','Dîmes','Autres dons'])}));
+    secs.push(rpSec('Participation', 'chiffres', {champs: rpChamps(modele==='culte' ? ['Adultes','Enfants','Nouveaux visiteurs','En ligne'] : ['Participants','Bénévoles','Invités'], 'num')}));
+    if(modele==='culte') secs.push(rpSec('Offrandes', 'chiffres', {champs: rpChamps(['Offrandes','Dîmes','Autres dons'], 'dec')}));
     secs.push(rpSec(modele==='culte' ? 'Déroulement du culte' : 'Déroulement', 'texte', {contenu: A.ordre || ''}));
     secs.push(rpSec('Équipe de service', 'texte', {contenu: A.equipe || ''}));
     secs.push(rpSec('Préparation', 'texte', {contenu: [A.check, A.rems].filter(Boolean).join('\n')}));
@@ -1299,7 +1359,7 @@ function rpModel(r){ // fiche → blocs (réutilise toMd / toTxt / toHtml)
   return B;
 }
 const rpVides = r => (r.sections||[]).reduce((n, sc) => n + (sc.type==='chiffres' ? (sc.champs||[]).filter(c => !(c.val||'').trim()).length : sc.type==='tableau' ? +!(sc.rows||[]).length : +!(sc.contenu||'').trim()), 0);
-const rpFile = r => 'rapport-' + r.titre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+const rpFile = r => (/^rapport/i.test(r.titre.trim()) ? '' : 'rapport-') + r.titre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const rpHtmlDoc = r => `<!doctype html><html lang="fr"><meta charset="utf-8"><title>${esc(r.titre)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#141414}h1,h2{color:#4a2c4f;line-height:1.2}h2{margin-top:1.6em}.crmeta{list-style:none;padding:0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left}th{background:#f4f4f5}</style><body>${toHtml(rpModel(r), 0)}</body></html>`;
 function csvParse(txt){ // CSV simple (séparateur , ou ;, guillemets)
   const first = txt.split('\n')[0] || '', sep = (first.match(/;/g)||[]).length > (first.match(/,/g)||[]).length ? ';' : ',';
@@ -1323,10 +1383,19 @@ async function rpFlush(){
   catch(e){ S.rpDirty = true; rpState(e?.code === 'quota_exceeded' ? 'Fiche trop volumineuse : réduisez le tableau importé.' : 'Enregistrement impossible. Réessayez.', true); return false; }
 }
 function rpState(t, err){ const e = document.getElementById('g-state'); if(e){ e.className = err ? 'msg err' : 'mute'; e.textContent = t; } }
+const rpItems = sc => sc.type==='chiffres' ? (sc.champs||[]).map(c => !!(c.val||'').trim()) : [sc.type==='tableau' ? !!(sc.rows||[]).length : !!(sc.contenu||'').trim()];
+const rpProg = r => { const all = (r.sections||[]).flatMap(rpItems); return {done: all.filter(Boolean).length, tot: all.length}; };
+function rpPdf(r, el){
+  try{
+    if(window.PCCPDF){ window.PCCPDF.download(rpModel(r), {title: r.titre, filename: rpFile(r)}); if(el){ el.className = 'msg ok'; el.textContent = 'PDF téléchargé.'; } return; }
+    saveFile(rpFile(r) + '.html', rpHtmlDoc(r), el); // version artefact : HTML imprimable
+  }catch(e){ if(el){ el.className = 'msg err'; el.textContent = 'Création du PDF impossible. Utilisez le téléchargement .html.'; } }
+}
 function rpReadView(p){
-  return `<article class="sheet"><div class="pane"><div class="row"><button class="btn ghost sm" data-gx="html">Télécharger (.html imprimable)</button><button class="btn ghost sm" data-gx="cp">Copier le texte</button>${extLink(wa(toTxt(rpModel(p), true).slice(0, 3500)), 'Partager sur WhatsApp')}<span id="g-xmsg" class="mute" role="status"></span></div>
+  return `<article class="sheet"><div class="pane"><div class="row rp-acts"><button class="btn" data-gx="pdf">Télécharger le PDF</button><button class="btn ghost" data-gx="cp">Copier le texte</button>${extLink(wa(toTxt(rpModel(p), true).slice(0, 3500)), 'Partager sur WhatsApp', 'btn ghost')}</div><div id="g-xmsg" role="status"></div>
     <div class="rep cr stackf">${toHtml(rpModel(p), 1)}</div></div></article>`;
 }
+function rpSecBadge(sc){ const it = rpItems(sc), d = it.filter(Boolean).length; return d === it.length ? '<span class="tag ok">✓</span>' : `<span class="tag">${d}/${it.length}</span>`; }
 function renderRapports(){
   document.getElementById('h').textContent = 'Rapports';
   document.getElementById('sub').textContent = S.admin ? 'Fiches de rapport générées automatiquement, à renommer, compléter puis publier.' : 'Rapports publiés par les responsables.';
@@ -1334,53 +1403,75 @@ function renderRapports(){
   const r = route();
   if(!S.admin){
     const pubs = S.rapportsPub, sel = pubs.find(p => p.id === r.ev);
-    root.innerHTML = nav('rapports') + (sel ? `<div class="stackf"><a href="#rapports" class="btn ghost sm" style="justify-self:start;display:inline-flex;align-items:center">← Tous les rapports</a>${rpReadView(sel)}</div>`
-      : pubs.length ? `<div class="stackf">${pubs.map(p => `<a class="item" href="#rapports-${esc(p.id)}" style="color:inherit;text-decoration:none"><b>${esc(p.titre)}</b><small class="mute">Publié le ${esc(fdt(p.publieAt))}</small></a>`).join('')}</div>`
+    root.innerHTML = nav('rapports') + (sel ? `<div class="stackf"><a href="#rapports" class="btn ghost sm rp-back">← Tous les rapports</a>${rpReadView(sel)}</div>`
+      : pubs.length ? `<div class="stackf">${pubs.map(p => `<a class="item rp-li" href="#rapports-${esc(p.id)}"><b>${esc(p.titre)}</b><small class="mute">Publié le ${esc(fdt(p.publieAt))}</small></a>`).join('')}</div>`
       : `<div class="panel empty"><h2>Aucun rapport publié</h2><p>Les rapports apparaîtront ici dès qu’un responsable les publiera.</p></div>`);
     bindRapports(); return;
   }
   const list = S.rapports, sel = list.find(x => x.id === r.ev) || null;
   if(!sel && S.rpEdit){ rpFlush(); S.rpEdit = null; }
-  if(sel && (!S.rpEdit || S.rpEdit.id !== sel.id)){ if(S.rpEdit) rpFlush(); S.rpEdit = structuredClone(sel); S.rpPubOk = false; S.rpMsg = null; }
+  if(sel && (!S.rpEdit || S.rpEdit.id !== sel.id)){ if(S.rpEdit) rpFlush(); S.rpEdit = structuredClone(sel); S.rpPubOk = false; S.rpMsg = null; S.rpClosed = new Set(); }
   const N = S.rpNew || (S.rpNew = {modele:'culte', ev: S.events.filter(e => (e.date||'') <= isoD(new Date())).sort((a,b) => b.date.localeCompare(a.date))[0]?.id || ''});
   const side = `<aside class="stackf">
     <form class="panel stackf" id="gnf" novalidate><h3>Nouvelle fiche</h3>
       <label>Modèle<select id="g-nm">${Object.entries(RP_MODELES).map(([k,v]) => `<option value="${k}"${N.modele===k?' selected':''}>${v}</option>`).join('')}</select></label>
       <label>Événement (pré-remplissage)<select id="g-nev"><option value="">Aucun</option>${S.events.map(e => `<option value="${esc(e.id)}"${e.id===N.ev?' selected':''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}</select></label>
       <div id="g-nmsg" role="status"></div><button class="btn" id="g-ngo">Générer la fiche</button></form>
-    <div class="panel"><h3>Fiches (${list.length})</h3>${list.length ? `<ul class="evlist">${list.map(x => `<li><button data-gsel="${esc(x.id)}" aria-current="${!!sel && x.id===sel.id}"><b>${esc(x.titre)}</b><small>${x.statut==='publie' ? 'Publiée le ' + esc(fdt(x.publieAt)) + (x.majAt > x.publieAt + 2000 ? ' · modifiée depuis' : '') : 'Brouillon'}</small></button></li>`).join('')}</ul>` : '<p class="mute">Aucune fiche.</p>'}</div>
+    <div class="panel"><h3>Fiches (${list.length})</h3>${list.length ? `<ul class="evlist">${list.map(x => { const pg = rpProg(x); return `<li><button data-gsel="${esc(x.id)}" aria-current="${!!sel && x.id===sel.id}"><b>${esc(x.titre)}</b><small>${x.statut==='publie' ? 'Publiée le ' + esc(fdt(x.publieAt)) + (x.majAt > x.publieAt + 2000 ? ' · modifiée depuis' : '') : `Brouillon · ${pg.done}/${pg.tot} complétés`}</small></button></li>`; }).join('')}</ul>` : '<p class="mute">Aucune fiche.</p>'}</div>
   </aside>`;
   let main;
-  if(!sel) main = `<div class="panel empty"><h2>Aucune fiche ouverte</h2><p>1. Choisissez un modèle et l’événement concerné, puis « Générer la fiche » : elle est pré-remplie avec les données de la plateforme (ordre du culte, équipe, checklist, débriefing…).<br>2. Renommez-la et complétez les chiffres et les textes, ou importez vos données (.csv).<br>3. Publiez-la : elle devient visible par tous les membres, avec un lien public en option.</p></div>`;
+  if(!sel) main = `<div class="panel empty"><h2>Aucune fiche ouverte</h2><p>1. Choisissez un modèle et l’événement, puis « Générer la fiche » : elle est pré-remplie avec les données de la plateforme.<br>2. Renommez-la et complétez-la, même sur téléphone : la touche « Suivant » du clavier passe au champ suivant.<br>3. « Terminer » : téléchargez le PDF et publiez-la pour les membres.</p></div>`;
   else {
-    const R = S.rpEdit, pub = R.statut === 'publie', vides = rpVides(R), ext = typeof window.PCC_API === 'function';
-    const secHtml = (sc, i) => {
-      const ctl = `<div class="row" style="gap:4px"><button class="btn ghost sm" data-gs="up|${i}" ${i?'':'disabled'} aria-label="Monter la section">↑</button><button class="btn ghost sm" data-gs="down|${i}" ${i < R.sections.length-1 ? '' : 'disabled'} aria-label="Descendre la section">↓</button><button class="btn ghost sm" data-gs="del|${i}">Retirer</button></div>`;
+    const R = S.rpEdit, pub = R.statut === 'publie', org = !!S.rpOrg, pg = rpProg(R), ext = typeof window.PCC_API === 'function';
+    const pct = pg.tot ? Math.round(pg.done / pg.tot * 100) : 0;
+    const fill = (sc, i) => {
       let body;
-      if(sc.type === 'chiffres') body = `<div class="stackf">${(sc.champs||[]).map((c, j) => `<div class="rp-f"><input id="g-l-${sc.id}-${j}" data-gl="${i}|${j}" value="${esc(c.label)}" maxlength="60" aria-label="Intitulé"><input id="g-v-${sc.id}-${j}" data-gv="${i}|${j}" value="${esc(c.val)}" maxlength="200" aria-label="${esc(c.label)}" placeholder="À renseigner"><button class="btn ghost sm" data-gfd="${i}|${j}" aria-label="Retirer ${esc(c.label)}">×</button></div>`).join('')}<button class="btn ghost sm" data-gfa="${i}" style="justify-self:start">+ Ajouter un champ</button></div>`;
-      else if(sc.type === 'tableau') body = (sc.rows||[]).length ? `<div class="rp-tw"><table class="rp-t"><thead><tr>${sc.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sc.rows.slice(0, 50).map(rw => `<tr>${sc.cols.map((_, k) => `<td>${esc(rw[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${sc.rows.length > 50 ? `<p class="mute">… et ${sc.rows.length-50} ligne(s) de plus (toutes incluses dans le rapport).</p>` : ''}<p class="mute" style="margin:0">${sc.rows.length} ligne(s) importée(s). Pour corriger, modifiez le fichier et importez-le à nouveau.</p>` : '<p class="mute">Tableau vide.</p>';
-      else body = `<textarea id="g-t-${sc.id}" data-gt="${i}" maxlength="8000" style="min-height:${sc.contenu ? 110 : 76}px" placeholder="Texte libre. Commencez une ligne par « - » pour une liste.">${esc(sc.contenu)}</textarea>`;
-      return `<section class="panel stackf rp-sec"><div class="row" style="justify-content:space-between;align-items:center"><input id="g-s-${sc.id}" data-gst="${i}" value="${esc(sc.titre)}" maxlength="80" class="rp-st" aria-label="Titre de la section">${ctl}</div>${body}</section>`;
+      if(sc.type === 'chiffres') body = `<div class="rp-grid">${(sc.champs||[]).map((c, j) => { const kb = rpKb(sc, c); return `<label>${esc(c.label)}<input id="g-v-${sc.id}-${j}" data-gv="${i}|${j}" value="${esc(c.val)}" maxlength="200" enterkeyhint="next" ${kb ? `inputmode="${kb === 'num' ? 'numeric' : 'decimal'}"` : 'autocapitalize="sentences"'} placeholder="${kb ? '0' : 'À renseigner'}"></label>`; }).join('')}</div>`;
+      else if(sc.type === 'tableau') body = rpTable(sc);
+      else body = `<textarea id="g-t-${sc.id}" data-gt="${i}" class="rp-ta" maxlength="8000" autocapitalize="sentences" placeholder="Écrivez ici. Une ligne commençant par « - » devient une liste.">${esc(sc.contenu)}</textarea>`;
+      return `<details class="panel rp-sec" data-gsec="${esc(sc.id)}" ${S.rpClosed.has(sc.id) ? '' : 'open'}><summary><span>${esc(sc.titre)}</span><span data-gbadge="${i}">${rpSecBadge(sc)}</span></summary><div class="stackf rp-body">${body}</div></details>`;
     };
-    main = `<article class="sheet"><div class="sheet-head"><div class="row" style="justify-content:space-between"><span class="tag" style="background:transparent;color:#fff">${pub ? 'Publiée le ' + esc(fdt(R.publieAt)) : 'Brouillon'}</span><span id="g-state" class="mute" role="status" style="color:#ddd"></span></div>
-      <label style="color:#fff;margin-top:10px">Nom du rapport<input id="g-titre" class="rp-title" value="${esc(R.titre)}" maxlength="140"></label></div>
-      <div class="pane">
-        ${R.sections.map(secHtml).join('')}
-        <div class="panel stackf"><h3>Ajouter</h3><div class="row"><button class="btn ghost sm" data-gadd="texte">+ Section texte</button><button class="btn ghost sm" data-gadd="chiffres">+ Section chiffres</button><label class="btn ghost sm" style="display:inline-flex;align-items:center;cursor:pointer">Importer des données (.csv)<input type="file" id="g-csv" accept=".csv,text/csv,text/plain" hidden></label></div><span id="g-imsg" role="status"></span></div>
-        <div class="panel stackf"><h3>${pub ? 'Publication' : 'Publier'}</h3>
-          <p class="mute" style="margin:0">${pub ? 'Ce rapport est visible par tous les membres (onglet Rapports). Après modification, mettez la publication à jour.' : 'Le rapport sera visible par tous les membres dans l’onglet Rapports, et annoncé dans les annonces.'}</p>
-          ${ext ? `<label class="chk"><input type="checkbox" id="g-pubext" ${R.lienPublic ? 'checked' : ''}> Créer aussi un lien public (lecture seule, sans compte)</label>` : ''}
+    const orga = (sc, i) => {
+      const ctl = `<div class="row" style="gap:6px"><button class="btn ghost sm" data-gs="up|${i}" ${i?'':'disabled'} aria-label="Monter la section">↑</button><button class="btn ghost sm" data-gs="down|${i}" ${i < R.sections.length-1 ? '' : 'disabled'} aria-label="Descendre la section">↓</button><button class="btn ghost sm" data-gs="del|${i}">Retirer</button></div>`;
+      let body = '';
+      if(sc.type === 'chiffres') body = `<div class="stackf">${(sc.champs||[]).map((c, j) => `<div class="rp-f"><input id="g-l-${sc.id}-${j}" data-gl="${i}|${j}" value="${esc(c.label)}" maxlength="60" aria-label="Intitulé du champ"><button class="btn ghost sm" data-gfd="${i}|${j}" aria-label="Retirer ${esc(c.label)}">×</button></div>`).join('')}<button class="btn ghost sm" data-gfa="${i}" style="justify-self:start">+ Ajouter un champ</button></div>`;
+      else if(sc.type === 'tableau') body = `<p class="mute" style="margin:0">Tableau importé : ${(sc.rows||[]).length} ligne(s).</p>`;
+      return `<section class="panel stackf"><label>Titre de la section<input id="g-s-${sc.id}" data-gst="${i}" value="${esc(sc.titre)}" maxlength="80"></label>${body}${ctl}</section>`;
+    };
+    main = `<div class="row rp-top"><a href="#rapports" class="btn ghost sm rp-back">← Fiches</a><div class="seg" role="group" aria-label="Mode"><button data-gmode="0" aria-pressed="${!org}">Remplir</button><button data-gmode="1" aria-pressed="${org}">Organiser</button></div></div>
+    <article class="sheet rp-ed"><div class="sheet-head"><div class="row" style="justify-content:space-between"><span class="tag" style="background:transparent;color:#fff">${pub ? 'Publiée le ' + esc(fdt(R.publieAt)) : 'Brouillon'}</span><span class="rp-pct" id="g-pct">${pg.done}/${pg.tot} complétés</span></div>
+      <label class="rp-name">Nom du rapport<input id="g-titre" class="rp-title" value="${esc(R.titre)}" maxlength="140" enterkeyhint="next" autocapitalize="sentences"></label>
+      <div class="prog" aria-hidden="true"><i id="g-bar" style="width:${pct}%"></i></div></div>
+      <div class="pane stackf">
+        ${org ? `${R.sections.map(orga).join('')}
+          <div class="panel stackf"><h3>Ajouter</h3><div class="row"><button class="btn ghost sm" data-gadd="texte">+ Section texte</button><button class="btn ghost sm" data-gadd="chiffres">+ Section chiffres</button><label class="btn ghost sm rp-file">Importer des données (.csv)<input type="file" id="g-csv" accept=".csv,text/csv,text/plain" hidden></label></div><span id="g-imsg" role="status"></span></div>
+          <div class="row">${S.rpDel === R.id ? `<span>Supprimer définitivement cette fiche${pub ? ' et sa publication' : ''} ?</span><button class="btn del sm" data-gdelok>Supprimer</button><button class="btn ghost sm" data-gdelno>Annuler</button>` : '<button class="btn del sm" data-gdel>Supprimer la fiche</button>'}</div>`
+        : R.sections.map(fill).join('')}
+        <section class="panel stackf rp-fin" id="g-fin"><h3>Terminer</h3>
+          <p class="mute" style="margin:0">${pg.done < pg.tot ? `${pg.tot - pg.done} élément(s) encore vide(s) : ${plur(pg.tot - pg.done, 'il n’apparaîtra', 'ils n’apparaîtront')} pas dans le rapport.` : 'Tout est rempli.'}</p>
+          <div class="row rp-acts"><button class="btn" data-gx="pdf">Télécharger le PDF</button><button class="btn${pub ? ' ghost' : ''}" data-gpub>${pub ? 'Mettre à jour la publication' : 'Publier pour les membres'}</button></div>
+          ${ext ? `<label class="chk"><input type="checkbox" id="g-pubext" ${R.lienPublic ? 'checked' : ''}><span>Lien public en plus (lecture seule, sans compte)<small>Contient les chiffres saisis, offrandes comprises.</small></span></label>` : ''}
           ${R.lienPublic && R.pubTok && pub ? `<div class="share"><code id="g-plnk">${esc(location.origin + '/rapport#' + R.id + '.' + R.pubTok)}</code><button class="btn ghost sm" data-gx="plnk">Copier le lien public</button></div>` : ''}
-          ${vides && !S.rpPubOk ? `<p class="mute" style="margin:0">${vides} élément(s) encore vide(s) : ${plur(vides, 'il ne figurera', 'ils ne figureront')} pas dans le rapport publié.</p>` : ''}
-          <div class="row"><button class="btn" data-gpub>${pub ? 'Mettre à jour la publication' : 'Publier le rapport'}</button>${pub ? '<button class="btn ghost" data-gunpub>Retirer la publication</button>' : ''}<button class="btn ghost" data-gx="html">Télécharger (.html imprimable)</button><button class="btn ghost" data-gx="md">Télécharger (.md)</button><button class="btn ghost" data-gx="cp">Copier le texte</button></div>
-          <div id="g-xmsg" role="status" class="${S.rpMsg?.err ? 'msg err' : S.rpMsg ? 'msg ok' : ''}">${esc(S.rpMsg?.t || '')}</div></div>
-        <details class="panel"><summary><b>Aperçu du rapport</b></summary><div class="rep cr stackf">${toHtml(rpModel({...R, publieAt: R.publieAt}), 1)}</div></details>
-        <div class="row">${S.rpDel === R.id ? `<span>Supprimer définitivement cette fiche${pub ? ' et sa publication' : ''} ?</span><button class="btn del sm" data-gdelok>Supprimer</button><button class="btn ghost sm" data-gdelno>Annuler</button>` : '<button class="btn del sm" data-gdel>Supprimer la fiche</button>'}</div>
-      </div></article>`;
+          <div id="g-xmsg" role="status" class="${S.rpMsg?.err ? 'msg err' : S.rpMsg ? 'msg ok' : ''}">${esc(S.rpMsg?.t || '')}</div>
+          <details><summary class="mute">Autres formats et options</summary><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-gx="cp">Copier le texte</button>${extLink(wa(toTxt(rpModel(R), true).slice(0, 3500)), 'WhatsApp')}<button class="btn ghost sm" data-gx="html">.html</button><button class="btn ghost sm" data-gx="md">.md</button>${pub ? '<button class="btn ghost sm" data-gunpub>Retirer la publication</button>' : ''}</div></details>
+          <details><summary class="mute">Aperçu du rapport</summary><div class="rep cr stackf">${toHtml(rpModel(R), 1)}</div></details>
+        </section>
+      </div>
+      <div class="rp-bar"><span id="g-state" class="mute" role="status">${S.rpDirty ? 'Modifications non enregistrées…' : 'Enregistré automatiquement'}</span><button class="btn" data-gfin>Terminer</button></div>
+    </article>`;
   }
-  root.innerHTML = nav('rapports') + `<div class="app dbapp">${side}<section>${main}</section></div>`;
-  if(S.rpDirty) rpState('Modifications non enregistrées…');
+  root.innerHTML = nav('rapports') + `<div class="app dbapp ${sel ? 'rp-open' : 'rp-list'}">${side}<section class="stackf">${main}</section></div>`;
+  root.querySelectorAll('.rp-ta').forEach(rpGrow);
   bindRapports();
+}
+function rpTable(sc){
+  return (sc.rows||[]).length ? `<div class="rp-tw"><table class="rp-t"><thead><tr>${sc.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sc.rows.slice(0, 50).map(rw => `<tr>${sc.cols.map((_, k) => `<td>${esc(rw[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${sc.rows.length > 50 ? `<p class="mute">… et ${sc.rows.length-50} ligne(s) de plus (toutes incluses dans le rapport).</p>` : ''}` : '<p class="mute">Tableau vide.</p>';
+}
+function rpGrow(t){ t.style.height = 'auto'; t.style.height = Math.max(88, t.scrollHeight + 2) + 'px'; }
+function rpLive(){ // progression sans re-rendu (fluidité de saisie)
+  const R = S.rpEdit; if(!R) return; const pg = rpProg(R), e = document.getElementById('g-pct'), b = document.getElementById('g-bar');
+  if(e) e.textContent = `${pg.done}/${pg.tot} complétés`; if(b) b.style.width = (pg.tot ? Math.round(pg.done / pg.tot * 100) : 0) + '%';
+  root.querySelectorAll('[data-gbadge]').forEach(x => { const sc = R.sections[+x.dataset.gbadge]; if(sc) x.innerHTML = rpSecBadge(sc); });
 }
 function bindRapports(){
   const $ = id => document.getElementById(id), R = S.rpEdit;
@@ -1388,10 +1479,11 @@ function bindRapports(){
   const cur = () => S.admin ? R : S.rapportsPub.find(p => p.id === route().ev);
   root.querySelectorAll('[data-gx]').forEach(b => b.onclick = async () => {
     const r = cur(); if(!r) return; const k = b.dataset.gx;
+    if(k === 'pdf'){ if(S.admin) await rpFlush(); return rpPdf(r, $('g-xmsg')); }
     if(k === 'html') return saveFile(rpFile(r) + '.html', rpHtmlDoc(r), $('g-xmsg'));
     if(k === 'md') return saveFile(rpFile(r) + '.md', toMd(rpModel(r)), $('g-xmsg'));
     const txt = k === 'plnk' ? $('g-plnk').textContent : toTxt(rpModel(r), false);
-    try{ await navigator.clipboard.writeText(txt); xmsg('Copié.'); }catch(e){ xmsg('Copie impossible : utilisez le téléchargement.', false); }
+    try{ await navigator.clipboard.writeText(txt); xmsg('Copié.'); }catch(e){ xmsg('Copie impossible : utilisez le PDF.', false); }
   });
   if(!S.admin) return;
   root.querySelectorAll('[data-gsel]').forEach(b => b.onclick = () => { location.hash = 'rapports-' + b.dataset.gsel; });
@@ -1399,16 +1491,23 @@ function bindRapports(){
   $('g-nev').onchange = e => { S.rpNew.ev = e.target.value; };
   $('gnf').onsubmit = async e => { e.preventDefault(); const b = $('g-ngo'); if(b.disabled) return; b.disabled = true;
     const id = nid('rp'), doc = rpNew(S.rpNew.modele, S.events.find(x => x.id === S.rpNew.ev));
-    if(await save(() => S.db.doc('rapports/' + id).set(doc), $('g-nmsg'))){ S.rapports.unshift({id, ...doc}); location.hash = 'rapports-' + id; }
+    if(await save(() => S.db.doc('rapports/' + id).set(doc), $('g-nmsg'))){ S.rapports.unshift({id, ...doc}); S.rpOrg = false; location.hash = 'rapports-' + id; }
     b.disabled = false; };
   if(!R) return;
-  const ch = () => rpSave();
+  const ch = () => { rpSave(); rpLive(); };
+  root.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { S.rpOrg = b.dataset.gmode === '1'; render(); });
+  root.querySelectorAll('details[data-gsec]').forEach(d => d.ontoggle = () => { d.open ? S.rpClosed.delete(d.dataset.gsec) : S.rpClosed.add(d.dataset.gsec); });
   $('g-titre').oninput = e => { R.titre = e.target.value.slice(0, 140); ch(); };
   root.querySelectorAll('[data-gst]').forEach(x => x.oninput = () => { R.sections[+x.dataset.gst].titre = x.value.slice(0, 80); ch(); });
-  root.querySelectorAll('[data-gt]').forEach(x => x.oninput = () => { R.sections[+x.dataset.gt].contenu = x.value.slice(0, 8000); ch(); });
+  root.querySelectorAll('[data-gt]').forEach(x => x.oninput = () => { R.sections[+x.dataset.gt].contenu = x.value.slice(0, 8000); rpGrow(x); ch(); });
   root.querySelectorAll('[data-gl]').forEach(x => x.oninput = () => { const [i, j] = x.dataset.gl.split('|'); R.sections[i].champs[j].label = x.value.slice(0, 60); ch(); });
   root.querySelectorAll('[data-gv]').forEach(x => x.oninput = () => { const [i, j] = x.dataset.gv.split('|'); R.sections[i].champs[j].val = x.value.slice(0, 200); ch(); });
-  const redo = () => { ch(); render(); };
+  // « Suivant » du clavier : passe au champ suivant (ouvre la section si besoin)
+  const order = [...root.querySelectorAll('#g-titre,[data-gv],[data-gt]')];
+  order.forEach((x, k) => { if(x.tagName === 'INPUT') x.onkeydown = e => { if(e.key !== 'Enter' || e.isComposing) return; e.preventDefault();
+    const nx = order[k + 1]; if(nx){ const d = nx.closest('details'); if(d && !d.open) d.open = true; nx.focus(); nx.scrollIntoView({block:'center', behavior:'smooth'}); } else root.querySelector('[data-gfin]')?.click(); }; });
+  const fin = root.querySelector('[data-gfin]'); if(fin) fin.onclick = async () => { const f = $('g-fin'); f.scrollIntoView({block:'start', behavior:'smooth'}); await rpFlush(); f.querySelector('[data-gx="pdf"]')?.focus({preventScroll:true}); };
+  const redo = () => { rpSave(); render(); };
   root.querySelectorAll('[data-gfa]').forEach(b => b.onclick = () => { R.sections[+b.dataset.gfa].champs.push({id:nid('c'), label:'Nouveau champ', val:''}); redo(); });
   root.querySelectorAll('[data-gfd]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.gfd.split('|'); R.sections[i].champs.splice(+j, 1); redo(); });
   root.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const t = b.dataset.gadd; R.sections.push(t === 'chiffres' ? rpSec('Chiffres', 'chiffres', {champs: rpChamps(['Nouveau champ'])}) : rpSec('Nouvelle section', 'texte')); redo(); });
@@ -1416,15 +1515,16 @@ function bindRapports(){
     if(a === 'del'){ if(!confirm(`Retirer la section « ${A[k].titre} » ?`)) return; A.splice(k, 1); }
     else { const j = a === 'up' ? k - 1 : k + 1; [A[k], A[j]] = [A[j], A[k]]; }
     redo(); });
-  $('g-csv').onchange = async e => { const f = e.target.files[0], m = $('g-imsg'); e.target.value = '';
+  if($('g-csv')) $('g-csv').onchange = async e => { const f = e.target.files[0], m = $('g-imsg'); e.target.value = '';
     if(!f) return; if(f.size > 300_000){ m.className = 'msg err'; m.textContent = 'Fichier trop volumineux (300 Ko maximum).'; return; }
     const rows = csvParse(await f.text());
     if(rows.length < 2){ m.className = 'msg err'; m.textContent = 'Fichier vide ou illisible : il faut une ligne d’en-têtes puis au moins une ligne de données.'; return; }
     const cols = rows[0].slice(0, 12), data = rows.slice(1, RP_MAXROWS + 1).map(r => cols.map((_, k) => r[k] || ''));
     R.sections.push(rpSec(f.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Données importées', 'tableau', {cols, rows: data}));
-    m.className = 'mute'; m.textContent = `${data.length} ligne(s) importée(s)${rows.length - 1 > RP_MAXROWS ? ` (limité à ${RP_MAXROWS})` : ''}${rows[0].length > 12 ? ', 12 colonnes maximum' : ''}.`;
+    S.rpImp = `${data.length} ligne(s) importée(s)${rows.length - 1 > RP_MAXROWS ? ` (limité à ${RP_MAXROWS})` : ''}${rows[0].length > 12 ? ', 12 colonnes maximum' : ''}.`;
     redo(); };
-  if($('g-pubext')) $('g-pubext').onchange = e => { R.lienPublic = e.target.checked; ch(); };
+  if($('g-imsg') && S.rpImp){ $('g-imsg').className = 'msg ok'; $('g-imsg').textContent = S.rpImp; S.rpImp = null; }
+  if($('g-pubext')) $('g-pubext').onchange = e => { R.lienPublic = e.target.checked; rpSave(); };
   const pubBtn = root.querySelector('[data-gpub]');
   if(pubBtn) pubBtn.onclick = async () => {
     if(pubBtn.disabled) return;

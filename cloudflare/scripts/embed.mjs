@@ -4,7 +4,7 @@ import { join, relative, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const cf = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(cf, 'public'), dist = join(cf, 'dist');
-const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2' };
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
 const files = {};
 const walk = d => readdirSync(d).forEach(f => { const p = join(d, f); if (statSync(p).isDirectory()) return walk(p); const r = '/' + relative(pub, p); if (r === '/_headers') return; files[r] = [T[extname(p)] || 'application/octet-stream', readFileSync(p).toString('base64')]; });
 walk(pub);
