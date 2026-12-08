@@ -1,8 +1,14 @@
 {
-  "name": "pcc",
+  "name": "pcc-coordination",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "npm --prefix cloudflare ci --no-audit --no-fund && node cloudflare/scripts/build.mjs && node cloudflare/scripts/embed.mjs",
-    "deploy": "npm --prefix cloudflare run deploy:embed"
+    "build": "node cloudflare/scripts/build.mjs && node cloudflare/scripts/embed.mjs",
+    "dev": "wrangler d1 migrations apply pcc-db --local && wrangler dev",
+    "migrate": "wrangler d1 migrations apply pcc-db --remote",
+    "deploy": "npm run migrate && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
   }
 }

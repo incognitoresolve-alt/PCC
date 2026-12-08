@@ -1,12 +1,13 @@
-# Config racine : permet `npx wrangler deploy` depuis la racine du dépôt
-# (Cloudflare Workers Builds avec les réglages par défaut, ou en local).
+# Configuration unique du Worker « pcc » (site + API + D1).
+# `npx wrangler deploy` compile d'abord le site (section [build]) puis l'envoie.
 name = "pcc"
 main = "cloudflare/dist/entry.js"
 compatibility_date = "2025-10-01"
 workers_dev = true
 
 [build]
-command = "npm --prefix cloudflare ci --no-audit --no-fund && node cloudflare/scripts/build.mjs && node cloudflare/scripts/embed.mjs"
+command = "node cloudflare/scripts/build.mjs && node cloudflare/scripts/embed.mjs"
+watch_dir = ["coordination", "cloudflare/src", "cloudflare/static", "cloudflare/scripts"]
 
 [[d1_databases]]
 binding = "DB"
@@ -17,4 +18,4 @@ migrations_dir = "cloudflare/migrations"
 [observability]
 enabled = true
 
-# Secret côté Cloudflare (jamais ici) : npx wrangler secret put ADMIN_SETUP_CODE
+# Secret côté Cloudflare (jamais dans le dépôt) : npx wrangler secret put ADMIN_SETUP_CODE

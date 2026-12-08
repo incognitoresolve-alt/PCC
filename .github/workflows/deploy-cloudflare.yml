@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, ccr-c47013d1-5eti0l]
-    paths: ['coordination/**', 'cloudflare/**']
+    paths: ['coordination/**', 'cloudflare/**', 'wrangler.toml', 'package.json', 'package-lock.json', '.github/workflows/**']
 
 permissions:
   contents: read
@@ -17,9 +17,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: cloudflare
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -29,12 +26,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: cloudflare/package-lock.json
       - name: Vérifier les secrets
         run: |
           [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID manquants (Settings → Secrets and variables → Actions)"; exit 1; }
       - run: npm ci --no-audit --no-fund
-      - run: npm run deploy:embed
+      - run: npm run deploy
       - name: Vérifier le site en ligne
         run: |
           for i in 1 2 3 4 5; do

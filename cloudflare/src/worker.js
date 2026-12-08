@@ -160,7 +160,6 @@ const publicUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role,
 /* ---------------- droits ---------------- */
 const SEG = /^[A-Za-z0-9_~-]{1,128}$/;
 const validPath = p => typeof p === 'string' && p.split('/').length === 2 && p.split('/').every(s => SEG.test(s));
-const validCol = c => typeof c === 'string' && SEG.test(c);
 function ruleFor(path, uid) {
   const seg = path.split('/');
   let best = RULES[0];

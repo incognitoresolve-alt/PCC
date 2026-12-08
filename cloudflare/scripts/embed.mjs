@@ -1,4 +1,4 @@
-// Variante sans upload d'assets : public/ embarqué dans le Worker (utile si l'API d'upload d'assets est inaccessible).
+// Embarque public/ dans le Worker (dist/entry.js) : site + API servis par un seul script, en-têtes de sécurité inclus.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +19,6 @@ function serve(req) {
   const u = new URL(req.url); let p = decodeURIComponent(u.pathname);
   if (p.endsWith('/')) p += 'index.html';
   if (!F[p] && F[p + '.html']) p += '.html';
-  if (p.endsWith('/index.html') && u.pathname.endsWith('index.html')) return Response.redirect(u.origin + u.pathname.slice(0, -10), 307);
   let st = 200; if (!F[p]) { st = 404; p = '/404.html'; }
   const h = new Headers(SEC); h.set('Content-Type', F[p][0]);
   h.set('Cache-Control', p.startsWith('/fonts/') ? 'public, max-age=31536000, immutable' : (st === 200 && /\\.(js|css)$/.test(p) && u.search ? 'public, max-age=31536000, immutable' : 'no-cache'));
