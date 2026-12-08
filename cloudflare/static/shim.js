@@ -184,49 +184,6 @@
     (login ? $('au-email') : $('au-name')).focus();
   }
 
-  /* ---------------- lien unique « rejoindre l'équipe » ---------------- */
-  async function joinScreen(t) {
-    $('h').textContent = 'Rejoindre l’équipe PCC';
-    $('sub').textContent = 'Votre lien d’invitation personnel.';
-    root().innerHTML = '<div class="auth"><div class="skel"></div></div>';
-    let info;
-    try { info = await api('invite/join-info', { t }); }
-    catch (e) {
-      root().innerHTML = `<div class="auth"><div class="panel stackf"><h2>${e.code === 'invite_used' ? 'Lien déjà utilisé' : 'Lien inutilisable'}</h2><p>${esc(e.message)}</p><button class="btn" type="button" id="jn-login">Aller à la connexion</button></div></div>`;
-      $('jn-login').onclick = () => { history.replaceState(null, '', '/'); authScreen('login'); };
-      return;
-    }
-    $('h').textContent = 'Bienvenue ' + info.nom + ' !';
-    $('sub').textContent = 'Vous êtes invité(e) à rejoindre l’équipe de la PCC' + (info.poste ? ' (' + info.poste + ')' : '') + '. Une seule étape : créez votre accès.';
-    root().innerHTML = `<div class="auth"><form class="panel stackf" id="jn" novalidate>
-      <h2>Créer mon accès</h2>
-      <label>Prénom et nom *<input id="jn-name" autocomplete="name" maxlength="60" value="${esc(info.nom)}" required></label>
-      <label>Adresse e-mail *<input id="jn-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="254" required><small class="mute">Elle servira à vous reconnecter.</small></label>
-      <label>Choisissez un mot de passe *<input id="jn-pw" type="password" autocomplete="new-password" minlength="10" maxlength="200" required><small class="mute">10 caractères minimum. Votre téléphone peut le mémoriser.</small></label>
-      <label class="chk"><input type="checkbox" id="jn-show"> <span>Afficher le mot de passe</span></label>
-      <label class="hp" aria-hidden="true">Site web<input id="jn-web" tabindex="-1" autocomplete="off"></label>
-      <label class="chk"><input type="checkbox" id="jn-ok"> <span>J’accepte les <a href="/cgu.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
-      <div class="msg err" id="jn-msg" role="alert" hidden></div>
-      <button class="btn" type="submit">Rejoindre l’équipe</button>
-      <p class="mute" style="margin:0">Vous avez déjà un compte ? <a href="/" id="jn-sw">Se connecter</a></p>
-    </form></div>`;
-    $('jn-show').onchange = e => { $('jn-pw').type = e.target.checked ? 'text' : 'password'; };
-    $('jn-sw').onclick = e => { e.preventDefault(); history.replaceState(null, '', '/'); authScreen('login'); };
-    const f = $('jn');
-    f.onsubmit = async e => {
-      e.preventDefault();
-      const name = $('jn-name').value.trim(), email = $('jn-email').value.trim(), pw = $('jn-pw').value;
-      if (name.length < 2) return showMsg('jn-msg', 'Indiquez votre nom (2 caractères minimum).');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showMsg('jn-msg', 'Adresse e-mail invalide.');
-      if (pw.length < 10) return showMsg('jn-msg', 'Mot de passe : 10 caractères minimum.');
-      if (!$('jn-ok').checked) return showMsg('jn-msg', 'Acceptez les conditions pour continuer.');
-      busy(f, true); showMsg('jn-msg', '');
-      try { await api('signup', { name, email, password: pw, consent: true, join: t, website: $('jn-web').value }); location.replace('/'); }
-      catch (err) { busy(f, false); showMsg('jn-msg', err.message); }
-    };
-    $('jn-email').focus();
-  }
-
   /* ---------------- barre de compte + « Mon compte » ---------------- */
   function accountBar() {
     const top = document.querySelector('header .wrap');
@@ -265,7 +222,7 @@
       ${standalone() ? '' : `<section class="panel stackf"><h3>Application sur le téléphone</h3>${HOWTO}${bip ? '<button class="btn" type="button" id="ac-pwa">Installer maintenant</button>' : ''}</section>`}
       ${me.admin ? '<section class="panel stackf"><h3>Comptes des membres</h3><div id="ac-mem" class="stackf"><div class="skel"></div></div></section>' : ''}
       <section class="panel stackf"><h3>Supprimer mon compte</h3>
-        <p class="mute" style="margin:0">Supprime votre compte et vos données personnelles (disponibilités, candidature, remarques). Action définitive.</p>
+        <p class="mute" style="margin:0">Supprime votre compte et vos données personnelles (disponibilités, remarques). Action définitive.</p>
         <label>Mot de passe<input type="password" id="ac-delpw" autocomplete="current-password"></label>
         <div class="msg" id="ac-del-msg" hidden></div>
         <button class="btn del" type="button" id="ac-del">Supprimer définitivement</button></section>
@@ -387,16 +344,11 @@
       try {
         const r = await api('me');
         me = r.user;
-        if (/^#rejoindre-/.test(location.hash)) history.replaceState(null, '', '/'); // déjà connecté : lien ignoré
         accountBar();
         tick();
         return;
       } catch (e) {
-        if (e.status === 401) {
-          const jm = /^#rejoindre-([A-Za-z0-9_-]{32})$/.exec(location.hash);
-          if (jm) joinScreen(jm[1]); else authScreen(location.hash === '#inscription' ? 'signup' : 'login');
-          return new Promise(() => {});
-        }
+        if (e.status === 401) { authScreen(location.hash === '#inscription' ? 'signup' : 'login'); return new Promise(() => {}); }
         root().innerHTML = `<div class="empty"><h2>Service momentanément indisponible</h2><p>${esc(e.message)}</p><p><button class="btn" type="button" id="rt">Réessayer</button></p></div>`;
         await new Promise(res => { $('rt').onclick = res; });
       }

@@ -285,7 +285,6 @@ const MAX_PER_DAY = 20;
 const STARTER = [["Salle & accueil","Salle ouverte, aérée et à bonne température"],["Salle & accueil","Chaises et allées disposées"],["Salle & accueil","Toilettes propres et approvisionnées"],["Salle & accueil","Équipe d’accueil en place"],["Son & image","Micros testés, piles chargées"],["Son & image","Console son réglée"],["Son & image","Vidéoprojecteur et paroles des chants prêts"],["Son & image","Diffusion en ligne testée"],["Louange","Instruments accordés et répétition faite"],["Louange","Liste des chants transmise à la technique"],["Programme","Ordre du culte communiqué aux intervenants"],["Programme","Orateur confirmé"],["Programme","Annonces validées"],["Programme","Corbeilles et équipe d’offrande prêtes"],["Sécurité","Issues de secours dégagées"],["Sécurité","Trousse de secours vérifiée"],["Sécurité","Extincteurs accessibles"],["Sécurité","Responsable sécurité désigné"]];
 const SKILLS = ["Accueil","Protocole","Logistique","Son & technique","Sécurité","Communication","Décoration","Restauration"];
 const CRENEAUX = ["Dimanche matin","Dimanche après-midi","Samedi","En semaine (soir)"];
-const CSTAT = {nouvelle:"Nouvelle",contact:"Contacté·e",entretien:"Entretien prévu",accepte:"Accepté·e",refuse:"Non retenu·e"};
 const DV = {oui:"Disponible",peut:"Peut-être",non:"Indisponible"};
 const OTYPES = ["Accueil","Louange","Chant","Prière","Lecture biblique","Annonces","Offrande","Prédication","Sainte Cène","Témoignage","Bénédiction","Autre"];
 const OTPL = [["Accueil","Accueil et mot de bienvenue",5],["Louange","Louange et adoration",25],["Prière","Prière d’ouverture",5],["Lecture biblique","Lecture du jour",5],["Annonces","Annonces",10],["Offrande","Offrande",5],["Prédication","Message",40],["Prière","Prière finale",5],["Bénédiction","Bénédiction",5]];
@@ -308,10 +307,10 @@ const fts = t => { try{ return new Date(t).toLocaleString('fr-FR',{day:'numeric'
 const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const opts = (arr, sel) => arr.map(v => `<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 
-const S = { inv:{dispo:null, join:null}, invNew:{dispo:null, join:null}, invF:{dispo:{nom:'', mois:'3'}, join:{nom:'', poste:''}}, invLoading:{}, rpOrg:false, rpClosed:new Set(), rpImp:null, rpMsg:null, rapports:[], rapportsPub:[], rpEdit:null, rpNew:null, rpDirty:false, rpDel:null, rpPubOk:false, minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[], cands:[], myCand:null, procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
+const S = { inv:{dispo:null}, invNew:{dispo:null}, invF:{dispo:{nom:'', mois:'3'}}, invLoading:{}, rpOrg:false, rpClosed:new Set(), rpImp:null, rpMsg:null, rapports:[], rapportsPub:[], rpEdit:null, rpNew:null, rpDirty:false, rpDel:null, rpPubOk:false, minuteurs:[], mnSel:null, mnFull:false, mnDraft:null, todos:{}, todoTpl:[], tdDone:{}, tdAll:{}, tdDraft:null, tdDocExists:false, debriefs:[], dbF:null, dbEdit:null, dbFin:null, dbNew:null, dbInfo:null, db:null, user:null, uid:null, admin:false, events:[], notes:[], rems:[], suivi:{}, mine:[], sel:null, tab:'check', loaded:false, f:{cat:'',prio:'',groupe:'',statut:''}, confirm:null, tpl:[], tplDraft:null, checks:{}, names:{}, asked:new Set(), dispos:[],  procs:[], pDraft:null, ordres:{}, planning:{}, conf:{}, oDraft:null, svSel:null, chants:[], tr:{}, hDraft:null, showCh:true, latin:false, annonces:[], lus:{}, lusAll:{}, live:{}, liveEv:null, liveAct:null, calOff:0, prefill:'', proj:null };
 try{ S.latin = localStorage.getItem('pcc-latin')==='1'; }catch(e){}
 
-function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|recrutement|candidature|procedures|services|chants|annonces|calendrier|live|debriefing|minuteur|rapports)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
+function route(){ const m = location.hash.slice(1).match(/^(formulaire|checklist|dispos|procedures|services|chants|annonces|calendrier|live|debriefing|minuteur|rapports)(?:-([A-Za-z0-9]+))?$/); return m ? {view:m[1], ev:m[2]||null} : {view:null}; }
 const nm = id => S.names[id] || (id===S.uid ? 'vous' : 'un membre');
 function refreshNames(){
   if(!S.user) return;
@@ -325,7 +324,7 @@ function refreshNames(){
 }
 function nav(active){
   const un = unread(), A = `Annonces${un ? `<span class="badge">${un}</span>` : ''}`;
-  const G = S.admin ? [['','Événements'],['debriefing','Débriefing PH30'],['rapports','Rapports'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['equipe','Équipe',[['dispos','Disponibilités'],['recrutement','Recrutement']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
+  const G = S.admin ? [['','Événements'],['debriefing','Débriefing PH30'],['rapports','Rapports'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['dispos','Disponibilités'],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
     : [['services','Mes services'],['planning','Planning',[['calendrier','Calendrier'],['dispos','Disponibilités']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Checklist']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['rapports','Rapports'],['formulaire','Remarques']]]];
   const ln = ([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`;
   return `<nav class="nav" aria-label="Sections">${G.map(g => g[2] ? dd('n-'+g[0], g[1], g[2].map(ln).join(''), g[2].some(i=>i[0]===active)) : ln(g)).join('')}</nav>`;
@@ -355,8 +354,6 @@ async function boot(){
   db.collection('evenements').onSnapshot(s => { S.events = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')); if(!s.metadata.fromCache || !S.loaded) done(); else render(); }, onErr);
   db.doc('config/checklist').onSnapshot(s => { S.tpl = (s.exists && s.data().items) || []; render(); }, ()=>{});
   db.collection('dispos').onSnapshot(s => { S.dispos = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'')); render(); }, ()=>{});
-  if(S.uid) db.doc('candidatures/'+S.uid).onSnapshot(s => { S.myCand = s.exists ? s.data() : null; render(); }, ()=>{});
-  if(S.admin) db.collection('candidatures').onSnapshot(s => { S.cands = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)); render(); }, ()=>{});
   const byId = s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); return m; };
   db.collection('chants').onSnapshot(s => { S.chants = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (a.titre||'').localeCompare(b.titre||'','fr')); render(); }, ()=>{});
   db.collection('annonces').onSnapshot(s => { S.annonces = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.epingle?1:0)-(a.epingle?1:0) || (b.at||0)-(a.at||0)); render(); }, ()=>{});
@@ -698,18 +695,15 @@ function slots(){
   S.events.filter(e => (e.date||'') >= t && new Date(e.date+'T12:00').getDay()!==0).forEach(e => out.push({key:'ev-'+e.id, date:e.date, title:e.titre+(e.heure?' · '+e.heure:''), sub:fdate(e.date)}));
   return out.sort((a,b) => a.date.localeCompare(b.date));
 }
-/* ---------- Liens personnels à usage unique (Cloudflare) : disponibilités et « rejoindre l'équipe » ---------- */
+/* ---------- Liens personnels de disponibilités, à usage unique (Cloudflare) ---------- */
 const INV_ON = () => S.admin && typeof window.PCC_API === 'function';
 const tsD = ts => new Date(ts).toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
 const INV_K = {
   dispo: {titre:'Liens personnels de disponibilités', desc:'Un lien unique par membre, utilisable une seule fois et valable 30 jours. La personne indique ses disponibilités pour chaque dimanche de la période, sans créer de compte. Ses réponses apparaissent dans le tableau ci-dessous.', path:'/dispo#', btn:'Générer le lien',
     msg: N => `Bonjour ${N.nom}, voici ton lien personnel pour indiquer tes disponibilités des dimanches (PCC). Il ne fonctionne qu’une fois : ${N.url}`},
-  join: {titre:'Ajouter des personnes à l’équipe', desc:'Notez le nom de la personne : un lien unique est créé. En l’ouvrant, elle crée son accès en une étape (nom déjà rempli, e-mail et mot de passe), puis arrive directement dans la plateforme. Valable 14 jours, utilisable une seule fois.', path:'/#rejoindre-', btn:'Créer le lien d’accès',
-    msg: N => `Bonjour ${N.nom}, bienvenue dans l’équipe de la PCC ! Voici ton lien personnel pour rejoindre la plateforme (il ne fonctionne qu’une fois) : ${N.url}`},
 };
 async function invLoad(kind){ if(S.invLoading[kind]) return; S.invLoading[kind] = true; try{ S.inv[kind] = (await window.PCC_API('invites?kind=' + kind)).invites; }catch(e){ S.inv[kind] = {err:e.message}; } S.invLoading[kind] = false; render(); }
 function invStatus(i){
-  if(i.kind === 'join' && i.used) return `<span class="tag ok">A rejoint le ${esc(tsD(i.used))}${i.joined && i.joined !== i.nom ? ' (' + esc(i.joined) + ')' : ''}</span>`;
   if(i.revoked) return '<span class="tag">Révoqué</span>';
   if(i.used) return `<span class="tag ok">Rempli le ${esc(tsD(i.used))}</span>`;
   if(i.exp < Date.now()) return '<span class="tag hot">Expiré</span>';
@@ -719,9 +713,7 @@ function invPanel(kind){
   if(!INV_ON()) return '';
   const K = INV_K[kind], L = S.inv[kind], N = S.invNew[kind], list = Array.isArray(L) ? L : [], f = S.invF[kind];
   if(L === null) invLoad(kind);
-  const extra = kind === 'dispo'
-    ? `<label>Période<select id="d-${kind}-mois">${[['1','Ce mois-ci'],['2','2 mois'],['3','3 mois'],['6','6 mois']].map(([v,l]) => `<option value="${v}"${f.mois===v?' selected':''}>${l}</option>`).join('')}</select></label>`
-    : `<label>Service (facultatif)<select id="d-${kind}-poste"><option value="">—</option>${POSTES.map(x => `<option${f.poste===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+  const extra = `<label>Période<select id="d-${kind}-mois">${[['1','Ce mois-ci'],['2','2 mois'],['3','3 mois'],['6','6 mois']].map(([v,l]) => `<option value="${v}"${f.mois===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
   return `<section class="panel stackf" aria-labelledby="inv-${kind}-t"><h2 id="inv-${kind}-t">${K.titre}</h2>
     <p class="mute" style="margin:0">${K.desc}</p>
     <form class="stackf" id="d-${kind}-f" novalidate><div class="grid2"><label>Nom de la personne *<input id="d-${kind}-nom" maxlength="60" value="${esc(f.nom)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>${extra}</div>
@@ -730,8 +722,8 @@ function invPanel(kind){
       <input id="d-${kind}-url" readonly value="${esc(N.url)}" aria-label="Lien personnel">
       <p class="mute" style="margin:0">À envoyer uniquement à cette personne. Il ne sera plus affiché ensuite ; en cas de perte, créez un nouveau lien.</p>
       <div class="row inv-acts">${extLink(wa(K.msg(N)), 'Envoyer sur WhatsApp', 'btn')}<button class="btn ghost" data-invcp="${kind}">Copier le lien</button>${navigator.share ? `<button class="btn ghost" data-invsh="${kind}">Partager…</button>` : ''}<button class="btn ghost sm" data-invx="${kind}">Fermer</button></div><span id="d-${kind}-cpm" role="status" class="mute"></span></div>` : ''}
-    ${L && L.err ? `<div class="msg err">${esc(L.err)}</div>` : L === null ? '<div class="skel"></div>' : list.length ? `<div class="stackf">${list.map(i => `<div class="item"><div class="row" style="justify-content:space-between"><div><b>${esc(i.nom)}</b> ${invStatus(i)}<br><small class="mute">${kind === 'dispo' ? `${i.dates.length} dimanche(s)` : esc(i.poste || 'Équipe PCC')} · créé le ${esc(tsD(i.created))}</small></div>
-      <div class="row">${!i.used && !i.revoked && i.exp > Date.now() ? `<button class="btn ghost sm" data-inv="${kind}|revoke|${i.id}">Révoquer</button>` : ''}${kind === 'join' && i.used ? '' : `<button class="btn ghost sm" data-inv="${kind}|renew|${i.id}">Nouveau lien</button>`}<button class="btn ghost sm" data-inv="${kind}|delete|${i.id}">Supprimer</button></div></div></div>`).join('')}</div>` : '<p class="mute" style="margin:0">Aucun lien pour l’instant.</p>'}
+    ${L && L.err ? `<div class="msg err">${esc(L.err)}</div>` : L === null ? '<div class="skel"></div>' : list.length ? `<div class="stackf">${list.map(i => `<div class="item"><div class="row" style="justify-content:space-between"><div><b>${esc(i.nom)}</b> ${invStatus(i)}<br><small class="mute">${i.dates.length} dimanche(s) · créé le ${esc(tsD(i.created))}</small></div>
+      <div class="row">${!i.used && !i.revoked && i.exp > Date.now() ? `<button class="btn ghost sm" data-inv="${kind}|revoke|${i.id}">Révoquer</button>` : ''}<button class="btn ghost sm" data-inv="${kind}|renew|${i.id}">Nouveau lien</button><button class="btn ghost sm" data-inv="${kind}|delete|${i.id}">Supprimer</button></div></div></div>`).join('')}</div>` : '<p class="mute" style="margin:0">Aucun lien pour l’instant.</p>'}
   </section>`;
 }
 function bindInv(kind){
@@ -740,13 +732,12 @@ function bindInv(kind){
   const done = (r, nom) => { S.invNew[kind] = {nom, url: location.origin + INV_K[kind].path + r.token}; S.inv[kind] = null; document.activeElement?.blur?.(); }; // libère le garde de saisie pour afficher le lien
   $(`d-${kind}-nom`).oninput = e => { f.nom = e.target.value; };
   if($(`d-${kind}-mois`)) $(`d-${kind}-mois`).onchange = e => { f.mois = e.target.value; };
-  if($(`d-${kind}-poste`)) $(`d-${kind}-poste`).onchange = e => { f.poste = e.target.value; };
   $(`d-${kind}-f`).onsubmit = async e => { e.preventDefault();
     const nom = $(`d-${kind}-nom`).value.trim(), b = $(`d-${kind}-go`);
     if(b.disabled) return;
     if(nom.length < 2){ m('Indiquez le nom de la personne (2 caractères minimum).'); $(`d-${kind}-nom`).focus(); return; }
     b.disabled = true;
-    try{ done(await window.PCC_API('invites/create', {kind, nom, mois:f.mois, poste:f.poste}), nom); f.nom = ''; render(); }
+    try{ done(await window.PCC_API('invites/create', {kind, nom, mois:f.mois}), nom); f.nom = ''; render(); }
     catch(err){ m(err.message); b.disabled = false; }
   };
   root.querySelectorAll(`[data-invcp="${kind}"]`).forEach(b => b.onclick = async () => { try{ await navigator.clipboard.writeText(S.invNew[kind].url); $(`d-${kind}-cpm`).textContent = 'Copié.'; }catch(e){ $(`d-${kind}-url`).select(); $(`d-${kind}-cpm`).textContent = 'Le lien est sélectionné : copiez-le manuellement.'; } });
@@ -754,7 +745,7 @@ function bindInv(kind){
   root.querySelectorAll(`[data-invx="${kind}"]`).forEach(b => b.onclick = () => { S.invNew[kind] = null; render(); });
   root.querySelectorAll(`[data-inv^="${kind}|"]`).forEach(b => b.onclick = async () => {
     const [, a, id] = b.dataset.inv.split('|'), it = (S.inv[kind]||[]).find(x => x.id===id);
-    if(a==='delete' && !confirm(`Supprimer le lien de ${it?.nom||'cette personne'}${kind==='dispo' ? ' et ses disponibilités' : ''} ?`)) return;
+    if(a==='delete' && !confirm(`Supprimer le lien de ${it?.nom||'cette personne'} et ses disponibilités ?`)) return;
     if(a==='renew' && !confirm(`Créer un nouveau lien pour ${it?.nom||'cette personne'} ? L’ancien ne fonctionnera plus.`)) return;
     b.disabled = true;
     try{ const r = await window.PCC_API('invites/'+a, {id, mois:f.mois}); if(a==='renew') done(r, it?.nom||''); else S.inv[kind] = null; render(); }
@@ -804,73 +795,6 @@ function renderDispos(){
   root.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { const [k,v] = b.dataset.dv.split('|'); b.disabled = true; save({items:{[k]: mi[k]===v ? null : v}}).finally(() => b.disabled = false); });
 }
 
-/* ---------- Recrutement ---------- */
-function renderCand(){
-  document.getElementById('h').textContent = 'Rejoindre la PCC';
-  document.getElementById('sub').textContent = 'La présidence de la coordination du culte recrute : accueil, logistique, technique, sécurité… Proposez votre aide, un responsable vous recontactera.';
-  if(!S.loaded) return root.innerHTML = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
-  const c = S.myCand || {};
-  const chk = (name, arr, sel) => arr.map(v => `<label class="chk"><input type="checkbox" name="${name}" value="${esc(v)}" ${(sel||[]).includes(v)?'checked':''}><span>${esc(v)}</span></label>`).join('');
-  root.innerHTML = (S.admin ? nav('recrutement') : '') + `${S.myCand ? `<div class="msg ok form" style="margin-bottom:16px">Candidature envoyée le ${esc(fdt(c.at))}${c.maj && c.maj!==c.at ? ', mise à jour le '+esc(fdt(c.maj)) : ''}. Vous pouvez la modifier ci-dessous.</div>` : ''}
-  <form class="form stackf panel" id="jf" novalidate>
-    <div class="grid2"><label>Nom et prénom *<input id="j-nom" maxlength="80" value="${esc(c.nom||'')}" autocomplete="name"></label><label>Téléphone ou e-mail *<input id="j-ct" maxlength="120" value="${esc(c.contact||'')}"></label></div>
-    <label>Groupe ou ministère actuel<input id="j-gr" maxlength="80" value="${esc(c.groupe||'')}"></label>
-    <fieldset class="fs"><legend>Ce que vous aimeriez faire</legend><div class="chips">${chk('sk', SKILLS, c.competences)}</div></fieldset>
-    <fieldset class="fs"><legend>Quand êtes-vous disponible ?</legend><div class="chips">${chk('cr', CRENEAUX, c.creneaux)}</div></fieldset>
-    <label>Pourquoi souhaitez-vous rejoindre la PCC ? *<textarea id="j-mo" maxlength="1500">${esc(c.motivation||'')}</textarea></label>
-    <div class="hp" aria-hidden="true"><label>Site web<input id="j-hp" tabindex="-1" autocomplete="off"></label></div>
-    <label class="chk"><input type="checkbox" id="j-rg" ${S.myCand?'checked':''}><span>J’accepte que ces informations servent uniquement au recrutement de la PCC. Seuls les responsables les voient, et je peux retirer ma candidature à tout moment. *</span></label>
-    <div id="j-msg" role="status"></div>
-    <div class="row"><button class="btn" id="j-go">${S.myCand ? 'Mettre à jour' : 'Envoyer ma candidature'}</button>${S.myCand ? `<button type="button" class="btn del" id="j-del">${S.confirm==='retire' ? 'Confirmer le retrait' : 'Retirer ma candidature'}</button>` : ''}</div>
-  </form>`;
-  const $ = id => document.getElementById(id), msg = (t, ok) => { $('j-msg').className = 'msg ' + (ok?'ok':'err'); $('j-msg').textContent = t; };
-  $('jf').onsubmit = async e => {
-    e.preventDefault(); const b = $('j-go'); if(b.disabled) return;
-    if($('j-hp').value) return msg('Merci, votre candidature a été enregistrée.', true);
-    const d = {nom:$('j-nom').value.trim().slice(0,80), contact:$('j-ct').value.trim().slice(0,120), groupe:$('j-gr').value.trim().slice(0,80),
-      competences:[...root.querySelectorAll('input[name=sk]:checked')].map(i=>i.value).filter(v=>SKILLS.includes(v)),
-      creneaux:[...root.querySelectorAll('input[name=cr]:checked')].map(i=>i.value).filter(v=>CRENEAUX.includes(v)), motivation:$('j-mo').value.trim().slice(0,1500)};
-    if(d.nom.length < 2) return msg('Indiquez votre nom.');
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact) && d.contact.replace(/\D/g,'').length < 8) return msg('Indiquez un numéro de téléphone ou une adresse e-mail valide.');
-    if(d.motivation.length < 20) return msg('Dites-nous en quelques mots pourquoi (20 caractères minimum).');
-    if(!$('j-rg').checked) return msg('Merci d’accepter l’utilisation de vos informations pour le recrutement.');
-    if(!S.uid) return msg('Connectez-vous pour envoyer votre candidature.');
-    b.disabled = true; const now = Date.now();
-    try{ await S.db.doc('candidatures/'+S.uid).set({...d, rgpd:true, at:S.myCand?.at || now, maj:now}); msg('Merci ! Votre candidature a bien été transmise.', true); }
-    catch(e){ msg(e?.code==='invalid_argument' ? 'Votre accès ne permet pas encore d’envoyer. Demandez l’accès au responsable.' : 'Envoi impossible pour le moment. Réessayez.'); }
-    finally{ b.disabled = false; }
-  };
-  if($('j-del')) $('j-del').onclick = async () => {
-    if(S.confirm !== 'retire'){ S.confirm = 'retire'; return render(); }
-    S.confirm = null; try{ await S.db.doc('candidatures/'+S.uid).delete(); }catch(e){ msg('Retrait impossible. Réessayez.'); }
-  };
-}
-function renderRecrut(){
-  document.getElementById('h').textContent = 'Recrutement PCC';
-  document.getElementById('sub').textContent = 'Candidatures reçues via le lien de recrutement. Visibles uniquement par les responsables.';
-  if(!S.loaded) return root.innerHTML = `<div class="stackf"><div class="skel"></div><div class="skel"></div></div>`;
-  const st = c => S.suivi['cand~'+c.id]?.statut || 'nouvelle';
-  const n = k => S.cands.filter(c => st(c)===k).length;
-  const link = (SHARE_URL || '(lien de l’artefact)') + '#candidature';
-  root.innerHTML = nav('recrutement') + `<div class="stackf">${invPanel('join')}
-    <section class="panel stackf"><h3>Lien de recrutement à diffuser</h3><div class="share"><code id="rl">${esc(link)}</code><button class="btn" id="rl-cp">Copier le lien</button>${extLink(wa('La PCC (coordination du culte) recrute ! Accueil, logistique, technique, sécurité… Proposez votre aide ici : '+link), 'Partager sur WhatsApp', 'btn ghost')}</div><span id="rl-msg" class="mute" role="status"></span><div class="row"><button class="btn ghost sm" id="rl-csv" ${S.cands.length?'':'disabled'}>Exporter (.csv)</button><a class="btn ghost sm" href="#candidature" style="display:inline-flex;align-items:center;text-decoration:none">Voir le formulaire</a></div></section>
-    <div class="cnt">${Object.entries(CSTAT).map(([k,v]) => `<div><b>${n(k)}</b><span class="mute">${v}</span></div>`).join('')}</div>
-    ${S.cands.length ? S.cands.map(c => `<div class="item"><div class="row" style="justify-content:space-between"><h3>${esc(c.nom)}</h3><span class="mute">${esc(fdt(c.at))}</span></div>
-      <p><b>Contact :</b> ${esc(c.contact)}${c.groupe ? ' · <b>Groupe :</b> '+esc(c.groupe) : ''}</p>
-      <div class="row" style="gap:6px">${(c.competences||[]).map(x => `<span class="tag">${esc(x)}</span>`).join('')}${(c.creneaux||[]).map(x => `<span class="tag ok">${esc(x)}</span>`).join('')}</div>
-      <p>${esc(c.motivation)}</p>
-      <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:400">Statut<select data-cs="${esc(c.id)}" style="width:auto">${Object.entries(CSTAT).map(([k,v]) => `<option value="${k}"${k===st(c)?' selected':''}>${v}</option>`).join('')}</select></label>${delBtn('cand', c.id)}</div></div>`).join('')
-    : `<div class="panel empty"><h2>Aucune candidature pour l’instant</h2><p>Diffusez le lien de recrutement dans les groupes de l’église.</p></div>`}</div>`;
-  bindInv('join');
-  const q = s => root.querySelectorAll(s);
-  document.getElementById('rl-csv').onclick = () => saveFile('candidatures-pcc.csv', csv([['Nom','Contact','Groupe','Compétences','Créneaux','Motivation','Statut','Reçue le'], ...S.cands.map(c => [c.nom, c.contact, c.groupe, (c.competences||[]).join(', '), (c.creneaux||[]).join(', '), c.motivation, CSTAT[st(c)], fdt(c.at)])]), document.getElementById('rl-msg'));
-  document.getElementById('rl-cp').onclick = async () => { const m = document.getElementById('rl-msg'); try{ await navigator.clipboard.writeText(link); m.textContent = 'Copié.'; }catch(e){ m.textContent = 'Copie impossible : sélectionnez le lien manuellement.'; } };
-  q('[data-cs]').forEach(s => s.onchange = async () => { s.disabled = true; try{ await S.db.doc('suivi/cand~'+s.dataset.cs).set({statut:CSTAT[s.value]?s.value:'nouvelle', at:Date.now()}); }catch(e){} s.disabled = false; });
-  q('[data-del]').forEach(b => b.onclick = () => { S.confirm = b.dataset.del; render(); });
-  q('[data-delno]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
-  q('[data-delok]').forEach(b => b.onclick = async () => { b.disabled = true; const id = b.dataset.delok.split(':').slice(1).join(':'); S.confirm = null;
-    try{ await S.db.doc('candidatures/'+id).delete(); await S.db.doc('suivi/cand~'+id).delete(); }catch(e){} render(); });
-}
 /* ---------- Procédures ---------- */
 function renderProcs(){
   document.getElementById('h').textContent = 'Procédures';
@@ -2161,7 +2085,7 @@ function _render(){
   document.body.classList.toggle('stage', v === 'live' || (v === 'minuteur' && S.mnFull));
   if(v !== 'chants') metroStop();
   if(v === 'minuteur') renderMinuteur(); else if(v === 'rapports') renderRapports(); else if(v === 'debriefing') renderDebrief(); else if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
-  if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'candidature' || (v === 'recrutement' && !S.admin)) renderCand(); else if(v === 'recrutement') renderRecrut(); else if(v === 'formulaire') renderForm(); else if(v === 'services' || !S.admin) renderServices(); else renderAdmin();
+  if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'formulaire') renderForm(); else if(v === 'services' || !S.admin) renderServices(); else renderAdmin();
   root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => openProj(b.dataset.proj));
   tdRefresh();
   if(S.slow) root.insertAdjacentHTML('afterbegin', `<div class="msg err" role="status">Connexion lente : synchronisation en cours, les données affichées peuvent être incomplètes.</div>`);
