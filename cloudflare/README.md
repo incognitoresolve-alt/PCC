@@ -43,3 +43,21 @@ npm run dev     # http://localhost:8787
 
 ## Variante « fichiers embarqués » (déploiement actuel)
 `npm run deploy:embed` embarque `public/` dans le Worker (`dist/entry.js`, `wrangler.embed.toml`) : aucun upload d'assets n'est nécessaire, avec les mêmes en-têtes de sécurité et la même page 404. C'est la méthode utilisée en production et par la CI. `npm run deploy` (assets Cloudflare) reste disponible.
+
+## Déploiement automatique depuis GitHub
+Chaque push sur `ccr-c47013d1-5eti0l` (branche par défaut) ou `main` qui touche `coordination/` ou `cloudflare/` déploie le site. On peut aussi le lancer à la main : onglet *Actions* → *Déploiement Cloudflare* → *Run workflow*.
+
+Configuration unique (GitHub → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*) :
+| Nom | Valeur |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | token Cloudflare (droits : Workers Scripts Edit, D1 Edit) |
+| `CLOUDFLARE_ACCOUNT_ID` | `0e363cf16647955af947c8e2af6c6df7` |
+
+Le secret `ADMIN_SETUP_CODE` reste stocké côté Cloudflare, et le déploiement ne l'écrase pas.
+
+### Alternative sans GitHub Actions : Cloudflare Workers Builds
+Cloudflare → *Workers & Pages* → `pcc` → *Settings* → *Build* → *Connect* → dépôt `incognitoresolve-alt/PCC` :
+- Branche : `ccr-c47013d1-5eti0l`
+- Root directory : `cloudflare`
+- Build command : `npm ci`
+- Deploy command : `npm run deploy:embed`

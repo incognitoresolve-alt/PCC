@@ -3,7 +3,7 @@ name: Déploiement Cloudflare
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ccr-c47013d1-5eti0l]
     paths: ['coordination/**', 'cloudflare/**']
 
 permissions:
@@ -30,5 +30,17 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: cloudflare/package-lock.json
+      - name: Vérifier les secrets
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID manquants (Settings → Secrets and variables → Actions)"; exit 1; }
       - run: npm ci --no-audit --no-fund
       - run: npm run deploy:embed
+      - name: Vérifier le site en ligne
+        run: |
+          for i in 1 2 3 4 5; do
+            a=$(curl -s -o /dev/null -w '%{http_code}' https://pcc.incognitoresolve.workers.dev/)
+            b=$(curl -s -o /dev/null -w '%{http_code}' https://pcc.incognitoresolve.workers.dev/api/me)
+            [ "$a" = 200 ] && [ "$b" = 401 ] && echo "OK ($a / $b)" && exit 0
+            sleep 5
+          done
+          echo "::error::Site injoignable après déploiement ($a / $b)"; exit 1
