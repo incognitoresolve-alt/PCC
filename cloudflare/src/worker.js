@@ -262,6 +262,16 @@ async function inviteByToken(env, t) {
 }
 const invPublic = r => ({ id: r.id, nom: r.nom, created: r.created, exp: r.exp, used: r.used || null, revoked: !!r.revoked, dates: JSON.parse(r.dates) });
 
+/* ---------------- formulaire de remarques public ---------------- */
+const REM_GROUPES = ["Chorale / louange","Jeunesse","Accueil & protocole","Intercession","École du dimanche","Femmes","Hommes","Technique & média","Diaconie","Sécurité","Anciens / conseil","Autre"];
+const REM_CATS = ["Logistique","Accueil","Louange & musique","Son & technique","Programme & horaires","Sécurité","Communication","Restauration","Finances","Prière & spirituel","Autre"];
+const REM_PRIOS = ["Normale","Importante","Urgente"];
+async function openEvents(env) {
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE path LIKE 'evenements/%' AND data IS NOT NULL").all();
+  return results.map(r => { try { const d = JSON.parse(r.data); return { id: r.path.slice(11), titre: String(d.titre || ''), date: String(d.date || ''), ouvert: d.ouvert !== false }; } catch { return null; } })
+    .filter(e => e && e.ouvert && SEG.test(e.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(({ id, titre, date }) => ({ id, titre, date }));
+}
+
 /* ---------------- routes ---------------- */
 async function route(req, env, url) {
   const p = url.pathname.slice(5); // après /api/
@@ -364,6 +374,27 @@ async function route(req, env, url) {
       await env.DB.prepare('UPDATE invites SET used = NULL WHERE id = ?1').bind(r.id).run(); // fail-closed : lien rendu réutilisable si l'écriture échoue
       throw e;
     }
+    return json({ ok: true });
+  }
+
+  /* --- formulaire de remarques public (sans compte) --- */
+  if (p === 'remarque/info' && method === 'POST') {
+    await limit(env, 'rem:' + ipOf(req), 120, 600_000);
+    return json({ events: await openEvents(env) });
+  }
+  if (p === 'remarque/submit' && method === 'POST') {
+    await limit(env, 'remw:' + ipOf(req), 10, 600_000);
+    await limit(env, 'remd:' + ipOf(req), 30, 86_400_000);
+    if (body.website) return json({ ok: true }); // honeypot
+    const eventId = typeof body.eventId === 'string' ? body.eventId : '';
+    if (!(await openEvents(env)).some(e => e.id === eventId)) throw new HttpError(400, 'invalid_argument', 'Choisissez un événement ouvert.');
+    if (!REM_GROUPES.includes(body.groupe) || !REM_CATS.includes(body.categorie) || !REM_PRIOS.includes(body.priorite)) throw new HttpError(400, 'invalid_argument', 'Groupe, catégorie ou priorité invalide.');
+    const texte = typeof body.texte === 'string' ? body.texte.trim() : '';
+    if (texte.length < 5 || texte.length > 1500) throw new HttpError(400, 'invalid_argument', 'La remarque doit contenir entre 5 et 1500 caractères.');
+    const nom = typeof body.nom === 'string' ? body.nom.trim().slice(0, 60) : '';
+    const now = Date.now(), id = 'r' + now.toString(36) + b64(rand(4)).replace(/[^A-Za-z0-9]/g, '');
+    const owner = 'anon' + [...rand(8)].map(b => b.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare(UPSERT).bind('remarques/' + owner, serialize({ items: [{ id, eventId, groupe: body.groupe, categorie: body.categorie, priorite: body.priorite, nom, texte, at: now, via: 'public' }], maj: now })).run();
     return json({ ok: true });
   }
 

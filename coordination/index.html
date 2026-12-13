@@ -474,7 +474,7 @@ function renderAdmin(){
   root.innerHTML = nav('') + `<div class="app">${side}<section>${main}</section></div>`;
   bindAdmin(ev);
 }
-function shareLink(ev){ return SHARE_URL ? `${SHARE_URL}#formulaire-${ev.id}` : `(lien de l’artefact)#formulaire-${ev.id}`; }
+function shareLink(ev){ return window.PCC_SHARE_URL ? `${window.PCC_SHARE_URL}remarque.html#${ev.id}` : (SHARE_URL ? `${SHARE_URL}#formulaire-${ev.id}` : `(lien de l’artefact)#formulaire-${ev.id}`); }
 function sheet(ev){
   const s = stats(ev.id);
   const urg = s.rems.filter(r=>r.priorite==='Urgente' && s.st(r)!=='traitee').length;
