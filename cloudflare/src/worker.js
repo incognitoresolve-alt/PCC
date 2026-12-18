@@ -263,9 +263,6 @@ async function inviteByToken(env, t) {
 const invPublic = r => ({ id: r.id, nom: r.nom, created: r.created, exp: r.exp, used: r.used || null, revoked: !!r.revoked, dates: JSON.parse(r.dates) });
 
 /* ---------------- formulaire de remarques public ---------------- */
-const REM_GROUPES = ["Chorale / louange","Jeunesse","Accueil & protocole","Intercession","École du dimanche","Femmes","Hommes","Technique & média","Diaconie","Sécurité","Anciens / conseil","Autre"];
-const REM_CATS = ["Logistique","Accueil","Louange & musique","Son & technique","Programme & horaires","Sécurité","Communication","Restauration","Finances","Prière & spirituel","Autre"];
-const REM_PRIOS = ["Normale","Importante","Urgente"];
 async function openEvents(env) {
   const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE path LIKE 'evenements/%' AND data IS NOT NULL").all();
   return results.map(r => { try { const d = JSON.parse(r.data); return { id: r.path.slice(11), titre: String(d.titre || ''), date: String(d.date || ''), ouvert: d.ouvert !== false }; } catch { return null; } })
@@ -388,13 +385,15 @@ async function route(req, env, url) {
     if (body.website) return json({ ok: true }); // honeypot
     const eventId = typeof body.eventId === 'string' ? body.eventId : '';
     if (!(await openEvents(env)).some(e => e.id === eventId)) throw new HttpError(400, 'invalid_argument', 'Choisissez un événement ouvert.');
-    if (!REM_GROUPES.includes(body.groupe) || !REM_CATS.includes(body.categorie) || !REM_PRIOS.includes(body.priorite)) throw new HttpError(400, 'invalid_argument', 'Groupe, catégorie ou priorité invalide.');
+    const groupe = typeof body.groupe === 'string' ? body.groupe.trim().slice(0, 80) : '';
+    if (!groupe) throw new HttpError(400, 'invalid_argument', 'Indiquez votre département.');
     const texte = typeof body.texte === 'string' ? body.texte.trim() : '';
     if (texte.length < 5 || texte.length > 1500) throw new HttpError(400, 'invalid_argument', 'La remarque doit contenir entre 5 et 1500 caractères.');
     const nom = typeof body.nom === 'string' ? body.nom.trim().slice(0, 60) : '';
+    if (!nom) throw new HttpError(400, 'invalid_argument', 'Indiquez votre nom.');
     const now = Date.now(), id = 'r' + now.toString(36) + b64(rand(4)).replace(/[^A-Za-z0-9]/g, '');
     const owner = 'anon' + [...rand(8)].map(b => b.toString(16).padStart(2, '0')).join('');
-    await env.DB.prepare(UPSERT).bind('remarques/' + owner, serialize({ items: [{ id, eventId, groupe: body.groupe, categorie: body.categorie, priorite: body.priorite, nom, texte, at: now, via: 'public' }], maj: now })).run();
+    await env.DB.prepare(UPSERT).bind('remarques/' + owner, serialize({ items: [{ id, eventId, groupe, categorie: 'Autre', priorite: 'Normale', nom, texte, at: now, via: 'public' }], maj: now })).run();
     return json({ ok: true });
   }
 
