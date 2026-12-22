@@ -1,6 +1,6 @@
 # PCC — Coordination des cultes et événements
 
-Plateforme gratuite de coordination de la PCC : checklists, ordre du culte, équipes, disponibilités, recrutement, chants, annonces, minuteur des interventions, to-do de rappel, débriefing PH30 et rapports.
+Plateforme gratuite de coordination de la PCC : checklists, ordre du culte, équipes, disponibilités, remarques, chants, annonces, minuteur des interventions, to-do de rappel, débriefing PH30 et rapports.
 
 Elle est hébergée sur **Cloudflare** (Worker + base D1, offre gratuite) : https://pcc.incognitoresolve.workers.dev
 
@@ -11,9 +11,10 @@ coordination/index.html     Application (interface + logique, un seul fichier)
 cloudflare/src/worker.js    API : comptes, double authentification, droits, synchro des données
 cloudflare/static/          Pont client (shim.js), styles, polices, pages légales, 404, en-têtes de sécurité
 cloudflare/scripts/         build.mjs (génère public/) · embed.mjs (embarque public/ dans le Worker)
+cloudflare/tests/           Tests de l'API (droits, formulaire public, suppression, synchro)
 cloudflare/migrations/      Schéma de la base D1
 wrangler.toml               Configuration Cloudflare unique
-.github/workflows/          Déploiement automatique
+.github/workflows/          Tests à chaque push, déploiement manuel de secours
 ```
 
 ## Commandes
@@ -21,6 +22,7 @@ wrangler.toml               Configuration Cloudflare unique
 ```bash
 npm ci                 # installe wrangler (version figée)
 npm run build          # génère cloudflare/dist/entry.js
+npm test               # compile puis teste l'API
 npm run dev            # http://localhost:8787 (base locale)
 npm run deploy         # migrations D1 + compilation + mise en ligne
 ```
@@ -29,17 +31,14 @@ Pour le développement local, `.dev.vars` (non versionné) doit contenir `ADMIN_
 
 ## Déploiement
 
-Choisir **une seule** méthode, sinon chaque modification est déployée deux fois.
+**Cloudflare Workers Builds** met le site en ligne à chaque push sur `ccr-c47013d1-5eti0l`. Aucun secret GitHub n'est nécessaire. Les migrations D1 ne sont pas appliquées dans ce mode : en cas de nouvelle migration, lancer `npm run migrate`.
 
-**A. GitHub Actions.** Chaque push sur `ccr-c47013d1-5eti0l` ou `main` met le site en ligne. On peut aussi le lancer à la main : *Actions → Déploiement Cloudflare → Run workflow*.
-Secrets à créer une fois (*Settings → Secrets and variables → Actions*) :
+**GitHub Actions** exécute les tests à chaque push. Un déploiement de secours se lance à la main (*Actions → Run workflow*). Il demande deux secrets (*Settings → Secrets and variables → Actions*) :
 
 | Nom | Valeur |
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | token Cloudflare (*Workers Scripts : Edit*, *D1 : Edit*) |
 | `CLOUDFLARE_ACCOUNT_ID` | `0e363cf16647955af947c8e2af6c6df7` |
-
-**B. Cloudflare Workers Builds.** Aller dans *Workers & Pages → pcc → Settings → Build → Connect*, choisir le dépôt `incognitoresolve-alt/PCC` et la branche `ccr-c47013d1-5eti0l`, en gardant les réglages par défaut. Les migrations D1 ne sont pas appliquées dans ce mode. En cas de nouvelle migration, lancer `npm run migrate`.
 
 Le secret `ADMIN_SETUP_CODE`, qui sert à créer les comptes responsables, est stocké chez Cloudflare. Pour le changer :
 `npx wrangler secret put ADMIN_SETUP_CODE`
@@ -49,7 +48,8 @@ Le secret `ADMIN_SETUP_CODE`, qui sert à créer les comptes responsables, est s
 1. Ouvrir le site, choisir « Créer un compte » puis « Je suis responsable », et saisir `ADMIN_SETUP_CODE`.
 2. Dans *Mon compte*, activer la double authentification. Elle est obligatoire pour obtenir les droits de responsable.
 3. Partager le lien du site aux membres. Chacun crée son propre compte, avec les droits de membre.
-4. En cas de mot de passe oublié : *Mon compte → Comptes des membres → Réinitialiser*.
+4. Pour les remarques, partager le lien ou le QR code du formulaire (*Événement → Partager*). Il s'ouvre sans compte.
+5. En cas de mot de passe oublié : *Mon compte → Comptes des membres → Réinitialiser*.
 
 ## Limites de l'offre gratuite
 

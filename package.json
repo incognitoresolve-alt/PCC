@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node cloudflare/scripts/build.mjs && node cloudflare/scripts/embed.mjs",
+    "test": "npm run build && node --no-warnings --test cloudflare/tests/api.test.mjs",
     "dev": "wrangler d1 migrations apply pcc-db --local && wrangler dev",
     "migrate": "wrangler d1 migrations apply pcc-db --remote",
     "deploy": "npm run migrate && wrangler deploy"

@@ -124,6 +124,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .share code{flex:1 1 16em;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;overflow-wrap:anywhere}
 .form{max-width:720px;margin:0 auto}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.qrb{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.qrb>.stackf{flex:1 1 14em}.qr{background:#fff;padding:10px;border-radius:12px;width:180px;aspect-ratio:1;flex:none;border:1px solid var(--line)}.qr svg{display:block;width:100%;height:100%}.pj-qr{width:min(58vh,70vw);margin:0 auto 3vh;padding:2vh}
+.rtri{display:flex;gap:6px;align-items:center;font-weight:400;font-size:14px}.rtri select{width:auto;padding:6px 8px}
 .skel{height:64px;border-radius:10px;background:linear-gradient(90deg,var(--surf),var(--line),var(--surf));background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}}
@@ -323,8 +325,8 @@ function refreshNames(){
   S.user.profiles(todo).then(ps => { let ch=false; todo.forEach(i => { if(ps[i]?.name){ S.names[i]=ps[i].name; ch=true; } }); if(ch) render(); });
 }
 function nav(active){
-  const un = unread(), A = `Annonces${un ? `<span class="badge">${un}</span>` : ''}`;
-  const G = S.admin ? [['','Événements'],['debriefing','Débriefing PH30'],['rapports','Rapports'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['dispos','Disponibilités'],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
+  const un = unread(), nr = S.admin ? remNew() : 0, A = `Annonces${un ? `<span class="badge">${un}</span>` : ''}`;
+  const G = S.admin ? [['',`Événements${nr?`<span class="badge" title="${nr} remarque(s) à traiter">${nr}</span>`:''}`],['debriefing','Débriefing PH30'],['rapports','Rapports'],['planning','Planning',[['services','Mes services'],['calendrier','Calendrier']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Aperçu checklist']]],['dispos','Disponibilités'],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['formulaire','Formulaire remarques']]]]
     : [['services','Mes services'],['planning','Planning',[['calendrier','Calendrier'],['dispos','Disponibilités']]],['culte','Culte',[['chants','Chants'],['minuteur','Minuteur'],['procedures','Procédures'],['checklist','Checklist']]],['comm',`Communication${un?`<span class="badge">${un}</span>`:''}`,[['annonces',A],['rapports','Rapports'],['formulaire','Remarques']]]];
   const ln = ([h,l]) => `<a href="#${h}" ${active===h?'aria-current="page"':''}>${l}</a>`;
   return `<nav class="nav" aria-label="Sections">${G.map(g => g[2] ? dd('n-'+g[0], g[1], g[2].map(ln).join(''), g[2].some(i=>i[0]===active)) : ln(g)).join('')}</nav>`;
@@ -397,20 +399,14 @@ function renderForm(){
   const mineList = S.mine.slice().reverse().slice(0,10);
   root.innerHTML = nav('formulaire') + `<form class="form stackf panel" id="rf" novalidate>
     <label>Événement *<select id="r-ev" required><option value="">Choisir…</option>${open.map(e=>`<option value="${esc(e.id)}"${e.id===pre?' selected':''}>${esc(e.titre)} · ${esc(fdate(e.date))}</option>`).join('')}</select></label>
-    <div class="grid2">
-      <label>Votre groupe *<select id="r-gr" required><option value="">Choisir…</option>${opts(GROUPES)}</select></label>
-      <label>Catégorie *<select id="r-cat" required>${opts(CATS,'Logistique')}</select></label>
-    </div>
-    <div class="grid2">
-      <label>Priorité<select id="r-pr">${opts(PRIOS,'Normale')}</select></label>
-      <label>Prénom (facultatif)<input id="r-nom" maxlength="60" autocomplete="given-name"></label>
-    </div>
-    <label>Remarque *<textarea id="r-tx" maxlength="1500" required placeholder="Ce qui a bien fonctionné, ce qui manque, ce qu’il faut prévoir…"></textarea></label>
+    <label>Votre département *<input id="r-gr" maxlength="80" required autocomplete="off" value="${esc(S.mine[S.mine.length-1]?.groupe || '')}"></label>
+    <label>Votre nom *<input id="r-nom" maxlength="60" required autocomplete="name" value="${esc(S.mine[S.mine.length-1]?.nom || S.dispos.find(d => d.id===S.uid)?.nom || S.names[S.uid] || '')}"></label>
+    <label>Votre remarque *<textarea id="r-tx" maxlength="1500" required></textarea></label>
     <div class="hp" aria-hidden="true"><label>Site web<input id="r-hp" tabindex="-1" autocomplete="off"></label></div>
     <div id="r-msg" role="status" aria-live="polite"></div>
     <div class="row"><button class="btn" id="r-go" type="submit">Envoyer la remarque</button><span class="mute">${sentToday}/${MAX_PER_DAY} envoyées aujourd’hui</span></div>
   </form>
-  ${mineList.length ? `<section class="form stackf" style="margin-top:24px"><h3>Vos remarques envoyées</h3>${mineList.map(m=>`<div class="item"><div class="row"><span class="tag">${esc(m.groupe)}</span><span class="tag">${esc(m.categorie)}</span><span class="mute">${esc(fts(m.at))}</span></div><p>${esc(m.texte)}</p></div>`).join('')}</section>`:''}`;
+  ${mineList.length ? `<section class="form stackf" style="margin-top:24px"><h3>Vos remarques envoyées</h3>${mineList.map(m=>`<div class="item"><div class="row"><span class="tag">${esc(m.groupe)}</span><span class="mute">${esc(fts(m.at))}</span></div><p>${esc(m.texte)}</p></div>`).join('')}</section>`:''}`;
   document.getElementById('rf').addEventListener('submit', submitRemark);
 }
 async function submitRemark(ev){
@@ -418,11 +414,11 @@ async function submitRemark(ev){
   const $ = id => document.getElementById(id);
   const msg = (t, ok) => { $('r-msg').className = 'msg ' + (ok?'ok':'err'); $('r-msg').textContent = t; };
   const btn = $('r-go'); if(btn.disabled) return;
-  const item = { id:nid('r'), eventId:$('r-ev').value, groupe:$('r-gr').value, categorie:$('r-cat').value, priorite:$('r-pr').value, nom:$('r-nom').value.trim().slice(0,60), texte:$('r-tx').value.trim(), at:Date.now() };
+  const item = { id:nid('r'), eventId:$('r-ev').value, groupe:$('r-gr').value.trim().slice(0,80), categorie:'Autre', priorite:'Normale', nom:$('r-nom').value.trim().slice(0,60), texte:$('r-tx').value.trim(), at:Date.now() };
   if($('r-hp').value){ msg('Merci, votre remarque a été enregistrée.', true); return; }
   if(!S.events.some(e => e.id===item.eventId && e.ouvert!==false)) return msg('Choisissez un événement ouvert.');
-  if(!GROUPES.includes(item.groupe)) return msg('Indiquez votre groupe.');
-  if(!CATS.includes(item.categorie) || !PRIOS.includes(item.priorite)) return msg('Catégorie ou priorité invalide.');
+  if(!item.groupe) return msg('Indiquez votre département.');
+  if(!item.nom) return msg('Indiquez votre nom.');
   if(item.texte.length < 5) return msg('La remarque doit contenir au moins 5 caractères.');
   if(!S.uid) return msg('Connectez-vous pour envoyer une remarque.');
   const today = new Date().toISOString().slice(0,10);
@@ -438,8 +434,15 @@ async function submitRemark(ev){
 }
 
 /* ---------- Espace coordinateur ---------- */
+const gKey = g => String(g||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function remsOf(evId){ // « jeunesse », « Jeunesse » et « JEUNESSE » = un seul département ; le tri du responsable prime sur la saisie
+  const lab = new Map(GROUPES.map(g => [gKey(g), g]));
+  S.rems.slice().reverse().forEach(r => { const k = gKey(r.groupe); if(!lab.has(k)) lab.set(k, String(r.groupe||'').trim() || 'Non précisé'); });
+  return S.rems.filter(r => r.eventId===evId).map(r => { const v = S.suivi[r.key] || {}; return {...r, groupe:lab.get(gKey(r.groupe)), categorie:CATS.includes(v.cat) ? v.cat : r.categorie, priorite:PRIOS.includes(v.prio) ? v.prio : r.priorite}; });
+}
+const remNew = evId => S.rems.filter(r => (!evId || r.eventId===evId) && (S.suivi[r.key]?.statut || 'nouvelle')==='nouvelle' && S.events.some(e => e.id===r.eventId)).length;
 function stats(evId){
-  const rems = S.rems.filter(r => r.eventId===evId);
+  const rems = remsOf(evId);
   const notes = S.notes.filter(n => n.eventId===evId);
   const st = r => S.suivi[r.key]?.statut || 'nouvelle';
   const count = (arr, f) => arr.reduce((m,x)=>(m[f(x)]=(m[f(x)]||0)+1,m),{});
@@ -479,7 +482,7 @@ function sheet(ev){
   const s = stats(ev.id);
   const urg = s.rems.filter(r=>r.priorite==='Urgente' && s.st(r)!=='traitee').length;
   const pl = S.planning[ev.id]?.postes || [];
-  const TG = [['prep','Préparation',[['check',`Checklist ${s.ck.valide?'✓':`(${s.ckDone}/${s.ckTotal})`}`],['ordre','Ordre du culte'],['todo',`To-do rappels (${(S.todos[ev.id]?.items||[]).length})`],['equipe',`Équipe (${pl.reduce((a,p)=>a+p.membres.length,0)}/${pl.reduce((a,p)=>a+(+p.besoin||0),0)})`]]],['suivi','Suivi',[['notes',`Notes (${s.notes.length})`],['rem',`Remarques (${s.rems.length})`]]],['rapport','Rapport'],['partage','Partager']];
+  const TG = [['prep','Préparation',[['check',`Checklist ${s.ck.valide?'✓':`(${s.ckDone}/${s.ckTotal})`}`],['ordre','Ordre du culte'],['todo',`To-do rappels (${(S.todos[ev.id]?.items||[]).length})`],['equipe',`Équipe (${pl.reduce((a,p)=>a+p.membres.length,0)}/${pl.reduce((a,p)=>a+(+p.besoin||0),0)})`]]],['suivi','Suivi',[['notes',`Notes (${s.notes.length})`],['rem',`Remarques (${s.rems.length})${remNew(ev.id) ? ` · ${remNew(ev.id)} à traiter` : ''}`]]],['rapport','Rapport'],['partage','Partager']];
   const tb = ([k,l]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`;
   const tabsHtml = TG.map(g => { if(!g[2]) return tb(g); const a = g[2].find(i=>i[0]===S.tab); return dd('t-'+g[0], a ? `${g[1]} · ${a[1]}` : g[1], g[2].map(tb).join(''), !!a); }).join('');
   return `<article class="sheet">
@@ -507,9 +510,11 @@ function paneRem(s){
   const f = S.f;
   const list = s.rems.filter(r=>(!f.cat||r.categorie===f.cat)&&(!f.prio||r.priorite===f.prio)&&(!f.groupe||r.groupe===f.groupe)&&(!f.statut||s.st(r)===f.statut));
   const sel = (id,arr,v,lab) => `<label>${lab}<select data-f="${id}"><option value="">Tous</option>${arr.map(x=>`<option value="${esc(Array.isArray(x)?x[0]:x)}"${(Array.isArray(x)?x[0]:x)===v?' selected':''}>${esc(Array.isArray(x)?x[1]:x)}</option>`).join('')}</select></label>`;
-  return `<div class="filters">${sel('groupe',GROUPES,f.groupe,'Groupe')}${sel('cat',CATS,f.cat,'Catégorie')}${sel('prio',PRIOS,f.prio,'Priorité')}${sel('statut',Object.entries(STATUTS),f.statut,'Statut')}</div>
+  const grs = Object.keys(s.byGr).sort((a,b) => a.localeCompare(b,'fr')); if(f.groupe && !grs.includes(f.groupe)) grs.push(f.groupe);
+  const pick = (r,k,arr,v,lab) => `<label class="rtri">${lab}<select data-tri="${k}|${esc(r.key)}">${arr.map(x => { const [a,b] = Array.isArray(x) ? x : [x,x]; return `<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`; }).join('')}</select></label>`;
+  return `${s.rems.length ? `<div class="row"><button class="btn sm ghost" id="rem-csv">Exporter (.csv)</button><button class="btn sm ghost" data-remdb>Traiter en débriefing PH30</button><span id="rem-msg" class="mute" role="status"></span></div>` : ''}<div class="filters">${sel('groupe',grs,f.groupe,'Département')}${sel('cat',CATS,f.cat,'Catégorie')}${sel('prio',PRIOS,f.prio,'Priorité')}${sel('statut',Object.entries(STATUTS),f.statut,'Statut')}</div>
   ${list.length ? list.map(r=>{const st=s.st(r);return `<div class="item"><div class="row"><span class="tag ${r.priorite==='Urgente'?'hot':r.priorite==='Importante'?'warn':''}">${esc(r.priorite)}</span><span class="tag">${esc(r.groupe)}</span><span class="tag">${esc(r.categorie)}</span><span class="mute">${r.nom?esc(r.nom)+' · ':''}${esc(fts(r.at))}</span></div><p>${esc(r.texte)}</p>
-    <div class="row"><label style="display:flex;gap:8px;align-items:center;font-weight:400">Statut<select data-st="${esc(r.key)}" style="width:auto">${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}"${k===st?' selected':''}>${v}</option>`).join('')}</select></label>${delBtn('rem',r.key)}</div></div>`}).join('') : `<p class="empty">${s.rems.length?'Aucune remarque ne correspond à ces filtres.':'Aucune remarque reçue. Partagez le lien du formulaire dans les groupes.'}</p>`}`;
+    <div class="row">${pick(r,'statut',Object.entries(STATUTS),st,'Statut')}${pick(r,'prio',PRIOS,r.priorite,'Priorité')}${pick(r,'cat',CATS,r.categorie,'Catégorie')}${delBtn('rem',r.key)}</div></div>`}).join('') : `<p class="empty">${s.rems.length?'Aucune remarque ne correspond à ces filtres.':'Aucune remarque reçue. Partagez le lien du formulaire dans les groupes.'}</p>`}`;
 }
 function reportMd(ev,s){
   const L = [], ls = (o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`- ${k} : ${v}`);
@@ -552,11 +557,13 @@ function panePartage(ev){
   return `<h3>Lien du formulaire pour cet événement</h3>
   <p class="mute">Diffusez ce lien dans les groupes (WhatsApp, e-mail…). Les membres arrivent directement sur le formulaire, sans voir vos notes ni les remarques des autres.</p>
   <div class="share"><code id="lnk">${esc(shareLink(ev))}</code><button class="btn" id="cp-l">Copier le lien</button>${extLink(wa(`Remarques pour « ${ev.titre} » (${fdate(ev.date)}) : partagez celles de votre groupe ici 👉 ${shareLink(ev)}`), 'Partager sur WhatsApp', 'btn ghost')}</div><span id="l-msg" class="mute" role="status"></span>
+  ${window.PCC_QR ? `<div class="qrb"><div id="qr" class="qr" data-qr="${esc(shareLink(ev))}"></div><div class="stackf"><p style="margin:0"><b>QR code du formulaire</b><br><span class="mute">À projeter ou imprimer : chacun le scanne et envoie sa remarque, sans compte.</span></p><div class="row"><button class="btn sm" data-qrproj>Projeter en plein écran</button><button class="btn sm ghost" data-qrdl>Télécharger l’image</button></div></div></div>` : ''}
   <h3>Lien de la checklist (membres PCC)</h3>
   <div class="share"><code id="lnk2">${esc((SHARE_URL||'(lien de l’artefact)')+'#checklist-'+ev.id)}</code><button class="btn" id="cp-l2">Copier le lien</button>${extLink(wa(`Checklist PCC pour « ${ev.titre} » (${fdate(ev.date)}) : ${(SHARE_URL||'')+'#checklist-'+ev.id}`), 'Partager sur WhatsApp', 'btn ghost')}</div>
   <div class="row">${extLink(gcal(ev, 'Coordination PCC'), 'Ajouter à Google Agenda')}</div>
-  <p class="mute">Accès requis : chaque membre ouvre ce lien, crée son compte personnel puis se connecte.</p>
-  <div class="row"><button class="btn ghost" data-toggle>${ev.ouvert===false?'Rouvrir le formulaire':'Fermer le formulaire'}</button>${delBtn('ev',ev.id)}</div>`;
+  <p class="mute">Pour la checklist, chaque membre se connecte avec son compte personnel. Le formulaire de remarques, lui, s’ouvre sans compte.</p>
+  <div class="row"><button class="btn ghost" data-toggle>${ev.ouvert===false?'Rouvrir le formulaire':'Fermer le formulaire'}</button>${delBtn('ev',ev.id)}</div>
+  ${S.confirm==='ev:'+ev.id ? '<div class="msg err">Cette action efface aussi les remarques reçues, les notes, l’ordre du culte, l’équipe, la checklist et la to-do de cet événement. Les débriefings, rapports et minuteurs sont conservés.</div>' : ''}`;
 }
 async function save(fn, msgEl){ try{ await fn(); return true }catch(e){ if(msgEl){ msgEl.className='msg err'; msgEl.textContent = e?.code==='quota_exceeded'?'Stockage plein : supprimez d’anciens éléments.':'Enregistrement impossible. Réessayez.'; } return false } }
 function bindAdmin(ev){
@@ -569,27 +576,33 @@ function bindAdmin(ev){
   $('ef').onsubmit = async e => { e.preventDefault(); const b=$('e-go'); if(b.disabled) return;
     const d = {titre:$('e-t').value.trim().slice(0,100), date:$('e-d').value, heure:$('e-h').value, lieu:$('e-l').value.trim().slice(0,100), responsable:$('e-r').value.trim().slice(0,80), ouvert:true, at:Date.now()};
     if(d.titre.length<2 || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)){ $('e-msg').className='msg err'; $('e-msg').textContent='Titre et date obligatoires.'; return; }
-    b.disabled=true; const id=nid('ev'); if(await save(()=>S.db.doc('evenements/'+id).set(d), $('e-msg'))){ S.sel=id; S.tab='partage'; S.prefill=''; } b.disabled=false; };
+    b.disabled=true; const id=nid('ev'); if(await save(()=>S.db.doc('evenements/'+id).set(d), $('e-msg'))){ S.sel=id; S.tab='partage'; S.prefill=''; document.activeElement?.blur?.(); render(); } b.disabled=false; };
   root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ S.confirm=b.dataset.del; render(); });
   root.querySelectorAll('[data-delno]').forEach(b=>b.onclick=()=>{ S.confirm=null; render(); });
   root.querySelectorAll('[data-delok]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const [k,...rest]=b.dataset.delok.split(':'); const id=rest.join(':'); S.confirm=null;
     if(k==='note') await save(()=>S.db.doc('notes/'+id).delete());
-    if(k==='ev') await save(()=>S.db.doc('evenements/'+id).delete());
-    if(k==='rem'){ const [owner,rid]=id.split('~'); const snap=await S.db.doc('remarques/'+owner).get(); if(snap.exists){ await save(()=>S.db.doc('remarques/'+owner).set({...snap.data(), items:(snap.data().items||[]).filter(x=>x.id!==rid)})); } }
+    if(k==='ev') await save(()=>window.PCC_API ? window.PCC_API('event/delete', {id}).then(() => window.PCC_SYNC?.()) : S.db.doc('evenements/'+id).delete());
+    if(k==='rem'){ const [owner,rid]=id.split('~'); const snap=await S.db.doc('remarques/'+owner).get(); if(snap.exists){ const left=(snap.data().items||[]).filter(x=>x.id!==rid); if(await save(()=>left.length || !owner.startsWith('anon') ? S.db.doc('remarques/'+owner).set({...snap.data(), items:left}) : S.db.doc('remarques/'+owner).delete()) && S.suivi[id]) await save(()=>S.db.doc('suivi/'+id).delete()); } }
     render(); });
   if(!ev) return;
   const nf=$('nf'); if(nf) nf.onsubmit = async e => { e.preventDefault(); const b=$('n-go'); if(b.disabled) return; const t=$('n-tx').value.trim();
     if(t.length<2){ $('n-msg').className='msg err'; $('n-msg').textContent='Écrivez la note.'; return; }
     const ty=$('n-ty').value; b.disabled=true;
-    if(await save(()=>S.db.doc('notes/'+nid('n')).set({eventId:ev.id, type:NTYPES[ty]?ty:'obs', texte:t.slice(0,2000), qui:$('n-qui').value.trim().slice(0,80), ech:$('n-ech').value, fait:false, at:Date.now()}), $('n-msg'))) $('n-tx').value='';
+    if(await save(()=>S.db.doc('notes/'+nid('n')).set({eventId:ev.id, type:NTYPES[ty]?ty:'obs', texte:t.slice(0,2000), qui:$('n-qui').value.trim().slice(0,80), ech:$('n-ech').value, fait:false, at:Date.now()}), $('n-msg'))) ['n-tx','n-qui','n-ech'].forEach(i => { if($(i)) $(i).value=''; });
     b.disabled=false; };
   root.querySelectorAll('[data-fait]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const n=S.notes.find(x=>x.id===b.dataset.fait); if(n) await save(()=>S.db.doc('notes/'+n.id).update({fait:!n.fait})); });
   root.querySelectorAll('[data-f]').forEach(s=>s.onchange=()=>{ S.f[s.dataset.f]=s.value; render(); });
-  root.querySelectorAll('[data-st]').forEach(s=>s.onchange=async()=>{ s.disabled=true; await save(()=>S.db.doc('suivi/'+s.dataset.st).set({statut:STATUTS[s.value]?s.value:'nouvelle', at:Date.now()})); s.disabled=false; });
+  root.querySelectorAll('[data-tri]').forEach(s=>s.onchange=async()=>{ s.disabled=true; const [k, ...rest] = s.dataset.tri.split('|'), key = rest.join('|'), v = s.value, ok = k==='statut' ? STATUTS[v] : (k==='prio' ? PRIOS : CATS).includes(v);
+    if(ok) await save(()=>S.db.doc('suivi/'+key).set({statut:'nouvelle', ...S.suivi[key], [k]:v, at:Date.now()}), $('rem-msg')); s.disabled=false; });
+  if($('rem-csv')) $('rem-csv').onclick = () => { const x = stats(ev.id); saveFile(`remarques-${ev.date||''}.csv`, csv([['Date','Département','Nom','Remarque','Catégorie','Priorité','Statut'], ...x.rems.map(r => [fts(r.at), r.groupe, r.nom||'', r.texte, r.categorie, r.priorite, STATUTS[x.st(r)]])]), $('rem-msg')); };
+  root.querySelectorAll('[data-remdb]').forEach(b=>b.onclick=()=>dbOpenFor(ev.id, b));
   const tg=root.querySelector('[data-toggle]'); if(tg) tg.onclick=async()=>{ tg.disabled=true; await save(()=>S.db.doc('evenements/'+ev.id).update({ouvert:ev.ouvert===false})); };
   const copy = async (txt, el) => { try{ await navigator.clipboard.writeText(txt); el.textContent='Copié.' }catch(e){ el.textContent='Copie impossible : sélectionnez le texte manuellement.' } };
   if($('cp-l')) $('cp-l').onclick=()=>copy($('lnk').textContent, $('l-msg'));
   if($('cp-l2')) $('cp-l2').onclick=()=>copy($('lnk2').textContent, $('l-msg'));
+  if($('qr')){ const u=$('qr').dataset.qr, box=$('qr'); window.PCC_QR(u).then(q => { box.innerHTML = q.svg; }).catch(() => { box.closest('.qrb').hidden = true; }); }
+  root.querySelectorAll('[data-qrproj]').forEach(b=>b.onclick=()=>openQr(ev));
+  root.querySelectorAll('[data-qrdl]').forEach(b=>b.onclick=async()=>{ try{ (await window.PCC_QR(shareLink(ev))).download('qr-remarques-'+(ev.date||'')); }catch(e){ $('l-msg').textContent='Téléchargement impossible.'; } });
   bindCheck(ev); bindOrdre(ev); bindEquipe(ev);
   if($('dl-md')){
     const s=stats(ev.id), md=reportMd(ev,s), name='rapport-'+(ev.date||'')+'-'+ev.titre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
@@ -1103,7 +1116,7 @@ function renderAnnonces(){
   $('af').onsubmit = async e => { e.preventDefault(); const b = $('a-go'); if(b.disabled) return; const m = $('a-msg'), d = {titre:$('a-t').value.trim().slice(0,100), texte:$('a-x').value.trim().slice(0,2000), epingle:$('a-p').checked, at:Date.now(), par:S.uid};
     if(d.titre.length < 2 || d.texte.length < 2){ m.className = 'msg err'; m.textContent = 'Titre et message obligatoires.'; return; }
     b.disabled = true; const id = nid('an');
-    try{ await S.db.doc('annonces/'+id).set(d); await markRead([id]); }catch(x){ m.className = 'msg err'; m.textContent = 'Publication impossible. Réessayez.'; b.disabled = false; } };
+    try{ await S.db.doc('annonces/'+id).set(d); await markRead([id]); ['a-t','a-x'].forEach(i => { if($(i)) $(i).value=''; }); if($('a-p')) $('a-p').checked=false; }catch(x){ m.className = 'msg err'; m.textContent = 'Publication impossible. Réessayez.'; b.disabled = false; } };
   q('[data-apin]').forEach(b => b.onclick = async () => { b.disabled = true; const a = S.annonces.find(x => x.id===b.dataset.apin); try{ await S.db.doc('annonces/'+a.id).update({epingle:!a.epingle}); }catch(e){ b.disabled = false; } });
   q('[data-adelask]').forEach(b => b.onclick = () => { S.confirm = 'ann:' + b.dataset.adelask; render(); });
   q('[data-adelno]').forEach(b => b.onclick = () => { S.confirm = null; render(); });
@@ -1515,6 +1528,7 @@ function renderDebrief(){
           <div class="row"><button class="btn sm" type="button" data-bisave>Enregistrer</button><button class="btn sm ghost" type="button" data-bicancel>Annuler</button></div></div>`
           : `<div class="row"><button class="btn sm ghost" type="button" data-binfo>Modifier date, événement, participants</button></div>`}
         ${suivi.length ? `<details class="panel"${s.n ? '' : ' open'}><summary><b>Actions en suivi des débriefings précédents (${pend.length} en attente)</b></summary><p class="mute" style="margin:.5em 0">Cochez celles qui ont été réalisées : elles figureront dans le compte rendu.</p><div class="stackf">${suivi.slice(0, 30).map(i => dbActRow(i, sel.id)).join('')}</div>${suivi.length > 30 ? `<p class="mute">… et ${suivi.length - 30} autres.</p>` : ''}</details>` : ''}
+        ${(k => k ? `<div class="panel stackf"><h3>${k} ${plur(k, 'remarque reçue', 'remarques reçues')} par le formulaire</h3><p class="mute" style="margin:0">Ajoutez-les au débriefing pour leur donner une solution et un porteur. Elles passent au statut « En cours ».</p><div class="row"><button class="btn sm" type="button" data-bimp>Ajouter au débriefing</button><span id="b-impmsg" role="status"></span></div></div>` : '')(dbImportable(sel).length)}
         <form class="panel stackf" id="bf" novalidate><h3>Nouvelle remarque</h3>
           <div class="grid2"><label>Domaine<select id="b-dom">${opts(DB_DOM, F.dom)}</select></label><label>Priorité<select id="b-pr">${opts(PRIOS, F.prio)}</select></label></div>
           <label>Remarque *<textarea id="b-rem" maxlength="1200" style="min-height:76px" placeholder="Ex. Le micro du pupitre a sifflé pendant la prédication">${esc(F.rem)}</textarea></label>
@@ -1623,6 +1637,7 @@ function bindDebrief(sel){
       Object.assign(F, { rem: '', sol: '', qui: '', ech: '', prio: 'Normale' });
       document.activeElement?.blur(); render(); setTimeout(() => $('b-rem')?.focus(), 0);
     }catch(x){ msg('b-msg', x?.code === 'quota_exceeded' ? 'Stockage plein.' : 'Ajout impossible. Réessayez.'); b.disabled = false; } };
+  q('[data-bimp]').forEach(b => b.onclick = () => dbImport(d, b));
   q('[data-bedit]').forEach(b => b.onclick = () => { const i = dbItems(d).find(x => x.id === b.dataset.bedit); if(!i) return;
     S.dbEdit = { db: d.id, id: i.id, dom: i.dom, prio: i.prio || 'Normale', rem: i.rem, sol: i.sol || '', qui: i.qui || '', ech: i.ech || '' }; S.confirm = null; render(); setTimeout(() => $('b-e-sol')?.focus(), 0); });
   if(S.dbEdit){
@@ -1655,6 +1670,20 @@ function bindDebrief(sel){
   q('[data-bfin]').forEach(b => b.onclick = () => { if(dbStats(d).sans.length){ S.dbFin = d.id; render(); } else finish(b); });
   q('[data-bfinno]').forEach(b => b.onclick = () => { S.dbFin = null; render(); setTimeout(() => root.querySelector('.tag.hot')?.scrollIntoView({ block: 'center' }), 0); });
   q('[data-bfinok]').forEach(b => b.onclick = () => finish(b));
+}
+function dbImportable(d){ // remarques du formulaire pas encore reprises ni traitées
+  if(!d?.evId) return [];
+  const src = new Set(dbAll().map(i => i.src).filter(Boolean));
+  return remsOf(d.evId).filter(r => !src.has(r.key) && S.suivi[r.key]?.statut !== 'traitee');
+}
+async function dbImport(d, b){
+  const room = DB_MAX - dbItems(d).length, L = dbImportable(d).reverse().slice(0, Math.max(0, room)), m = document.getElementById('b-impmsg');
+  if(!L.length){ m.className = 'msg err'; m.textContent = `${DB_MAX} remarques maximum par débriefing.`; return; }
+  b.disabled = true; const now = Date.now(), dom = r => DB_DOM.find(x => gKey(x) === gKey(r.groupe)) || (DB_DOM.includes(r.categorie) && r.categorie !== 'Autre' ? r.categorie : 'Général');
+  const items = Object.fromEntries(L.map((r, k) => [nid('i') + k, { dom: dom(r), prio: r.priorite, rem: `${r.groupe}${r.nom ? ' (' + r.nom + ')' : ''} : ${r.texte}`.slice(0, 1200), sol: '', qui: '', ech: '', at: now + k, by: S.uid, src: r.key }]));
+  try{ await S.db.doc('debriefs/' + d.id).update({ items });
+    for(const r of L) if((S.suivi[r.key]?.statut || 'nouvelle') === 'nouvelle') await S.db.doc('suivi/' + r.key).set({ ...S.suivi[r.key], statut: 'cours', at: now }); }
+  catch(e){ const x = document.getElementById('b-impmsg') || m; x.className = 'msg err'; x.textContent = 'Import incomplet. Réessayez.'; b.disabled = false; }
 }
 async function dbOpenFor(evId, btn){
   const ex = S.debriefs.find(x => x.evId === evId && x.statut !== 'termine') || S.debriefs.find(x => x.evId === evId);
@@ -2048,9 +2077,13 @@ function openProj(evId){
   drawProj(); el.focus();
   try{ const p = el.requestFullscreen?.(); p?.catch?.(() => {}); }catch(e){}
 }
+function openQr(ev){
+  openProj(ev.id); if(!S.proj) return;
+  window.PCC_QR(shareLink(ev)).then(q => { if(!S.proj) return; Object.assign(S.proj, {i:0, slides:[{t:'Vos remarques', s:ev.titre+' · scannez, écrivez, envoyez', big:true, qr:q.svg, item:'QR code'}]}); drawProj(); }).catch(closeProj);
+}
 function drawProj(){
   const P = S.proj; if(!P) return; const sl = P.slides[P.i];
-  P.el.innerHTML = `<div class="pj-main">${P.black ? '' : `<div class="pj-t ${sl.big ? 'big' : ''}">${esc(sl.t)}</div>${sl.s ? `<div class="pj-s">${esc(sl.s)}</div>` : ''}`}</div>
+  P.el.innerHTML = `<div class="pj-main">${P.black ? '' : `${sl.qr ? `<div class="qr pj-qr">${sl.qr}</div>` : ''}<div class="pj-t ${sl.big ? 'big' : ''}">${esc(sl.t)}</div>${sl.s ? `<div class="pj-s">${esc(sl.s)}</div>` : ''}`}</div>
     <div class="pj-bar"><span>${P.i+1} / ${P.slides.length} · ${esc(sl.item || '')}</span><span>← → ou clic : naviguer · B : écran noir · Échap : quitter</span><span><button data-pj="black">${P.black ? 'Rallumer' : 'Écran noir'}</button> <button data-pj="close">Fermer</button></span></div>`;
   P.el.querySelectorAll('[data-pj]').forEach(b => b.onclick = e => { e.stopPropagation(); if(b.dataset.pj==='close') closeProj(); else { P.black = !P.black; drawProj(); } });
 }
@@ -2074,18 +2107,36 @@ document.addEventListener('keydown', e => {
   if(k==='ArrowRight'){ e.preventDefault(); S.liveAct('next'); } else if(k==='ArrowLeft'){ e.preventDefault(); S.liveAct('prev'); }
 });
 
+/* Saisies en cours : conservées quand une synchro redessine l'écran (champs identifiés, modifiés, pas encore enregistrés) */
+const defOf = e => e.type === 'checkbox' ? String(e.defaultChecked) : e.tagName === 'SELECT' ? ([...e.options].find(o => o.defaultSelected) || e.options[0])?.value ?? '' : e.defaultValue;
+const valOf = e => e.type === 'checkbox' ? String(e.checked) : e.value;
+const grabDrafts = () => [...root.querySelectorAll('input[id],textarea[id],select[id]')].filter(e => e.type !== 'file' && !e.readOnly && valOf(e) !== defOf(e)).map(e => ({id:e.id, def:defOf(e), val:valOf(e)}));
+function putDrafts(L){
+  L.forEach(d => { const e = document.getElementById(d.id); if(!e || !root.contains(e) || defOf(e) !== d.def) return;
+    if(e.type === 'checkbox') e.checked = d.val === 'true'; else e.value = d.val;
+    if(e.type === 'search') e.dispatchEvent(new Event('input')); });
+}
+/* Mise à jour reçue pendant une saisie : appliquée dès que l'utilisateur quitte le champ (doigt ou souris relâché) */
+let ptr = false, staleT = null;
+const flushStale = () => { clearTimeout(staleT); staleT = setTimeout(() => { if(!S.stale) return; if(ptr) return flushStale(); render(); }, 500); };
+document.addEventListener('pointerdown', () => { ptr = true; }, true);
+['pointerup','pointercancel'].forEach(t => document.addEventListener(t, () => { ptr = false; }, true));
+root.addEventListener('focusout', () => { if(S.stale) flushStale(); });
+
 function render(){
   if(!S.db) return;
   try { _render(); } catch(err){ root.innerHTML = `<div class="msg err" role="alert">Erreur d'affichage : ${esc(err?.message||String(err))}. Rechargez la page.</div>`; }
 }
 function _render(){
   const a = document.activeElement, keep = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && /^(r-|e-|n-|t-|c-|d-|j-|p-|o-|q-|h-|a-|b-|m-|k-|g-)/.test(a.id||'');
-  if(keep) return;
-  const v = route().view;
+  if(keep){ S.stale = true; return; }
+  S.stale = false;
+  const v = route().view, scope = [location.hash, S.sel, S.tab].join('|'), drafts = S.scope === scope ? grabDrafts() : []; S.scope = scope;
   document.body.classList.toggle('stage', v === 'live' || (v === 'minuteur' && S.mnFull));
   if(v !== 'chants') metroStop();
   if(v === 'minuteur') renderMinuteur(); else if(v === 'rapports') renderRapports(); else if(v === 'debriefing') renderDebrief(); else if(v === 'chants') renderChants(); else if(v === 'annonces') renderAnnonces(); else if(v === 'calendrier') renderCal(); else if(v === 'live') renderLive(); else
   if(v === 'checklist') renderMemberCheck(); else if(v === 'procedures') renderProcs(); else if(v === 'dispos') renderDispos(); else if(v === 'formulaire') renderForm(); else if(v === 'services' || !S.admin) renderServices(); else renderAdmin();
+  putDrafts(drafts);
   root.querySelectorAll('[data-proj]').forEach(b => b.onclick = () => openProj(b.dataset.proj));
   tdRefresh();
   if(S.slow) root.insertAdjacentHTML('afterbegin', `<div class="msg err" role="status">Connexion lente : synchronisation en cours, les données affichées peuvent être incomplètes.</div>`);

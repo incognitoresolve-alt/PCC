@@ -30,6 +30,23 @@
       throw e;
     } finally { clearTimeout(t); }
   }
+  /* QR code : bibliothèque chargée à la demande, jamais au démarrage */
+  let qrLib = null;
+  const loadQr = () => qrLib || (qrLib = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = '/qr.js'; s.onload = () => ok(window.qrcode); s.onerror = () => { qrLib = null; ko(new Error('QR code indisponible.')); }; document.head.append(s); }));
+  window.PCC_QR = async text => {
+    const q = (await loadQr())(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), N = n + 4; let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 2} ${y + 2}h1v1h-1z`;
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N} ${N}" role="img" aria-label="QR code" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${N}v${N}H0z"/><path fill="#000" d="${d}"/></svg>`,
+      download(name) {
+        const k = Math.ceil(1024 / N), c = Object.assign(document.createElement('canvas'), { width: N * k, height: N * k }), g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 2) * k, (y + 2) * k, k, k);
+        const a = Object.assign(document.createElement('a'), { href: c.toDataURL('image/png'), download: name + '.png' }); document.body.append(a); a.click(); a.remove();
+      },
+    };
+  };
   window.PCC_API = api; // utilisé par l'application pour les liens personnels (Cloudflare uniquement)
   const appErr = e => { const x = new Error(e.message); x.code = CODE_MAP[e.code] || e.code; return x; };
 
@@ -68,6 +85,7 @@
     return first || changed === null || changed.size > 0;
   }
   function sync() { return inflight || (inflight = pull().finally(() => { inflight = null; })); }
+  window.PCC_SYNC = async () => { await inflight?.catch(() => {}); await sync(); };
   function schedule(ms) { clearTimeout(timer); if (!document.hidden) timer = setTimeout(tick, ms); }
   async function tick() {
     try { delay = (await sync()) ? MIN : Math.min(MAX, Math.round(delay * 1.5)); }
@@ -272,11 +290,14 @@
       try {
         const r = await api('totp/setup', {});
         $('ac-2step').innerHTML = `<div class="stackf">
-          <p style="margin:0">1. Sur votre téléphone, <a href="${esc(r.uri)}">ouvrez ce lien</a> ou ajoutez manuellement cette clé dans l’application :</p>
+          <p style="margin:0">1. Scannez ce QR code avec votre application d’authentification. Sur ce téléphone, <a href="${esc(r.uri)}">ouvrez plutôt ce lien</a>.</p>
+          <div class="qr" id="ac-qr"></div>
+          <p class="mute" style="margin:0">Ou ajoutez cette clé manuellement :</p>
           <code class="secret">${esc(r.secret.replace(/(.{4})/g, '$1 ').trim())}</code>
           <label>2. Saisissez le code à 6 chiffres affiché<input id="ac-2code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
           <div class="msg" id="ac-2msg" hidden></div>
           <button class="btn" type="button" id="ac-2ok">Confirmer</button></div>`;
+        window.PCC_QR(r.uri).then(q => { $('ac-qr').innerHTML = q.svg; }).catch(() => { $('ac-qr').hidden = true; });
         $('ac-2ok').onclick = async () => {
           $('ac-2ok').disabled = true;
           try { await api('totp/enable', { otp: $('ac-2code').value.trim() }); location.reload(); }

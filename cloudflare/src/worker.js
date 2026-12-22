@@ -189,9 +189,35 @@ function serialize(data) {
   if (s.length > MAX_DOC) throw new HttpError(413, 'quota_exceeded', 'Document trop volumineux.');
   return s;
 }
+/** Formes attendues des documents personnels : un type inattendu casserait l'affichage de tous. */
+const SHAPES = { dispos: { nom: 'string', com: 'string', items: 'object' }, remarques: { items: 'array' }, confirm: { items: 'object' }, lus: { ids: 'object' }, todofait: { items: 'object' } };
+function checkShape(path, d) {
+  for (const [k, t] of Object.entries(SHAPES[path.split('/')[0]] || {})) {
+    if (d[k] === undefined) continue;
+    if (t === 'string' ? typeof d[k] !== 'string' : t === 'array' ? !(Array.isArray(d[k]) && d[k].every(isObj)) : !isObj(d[k])) throw new HttpError(400, 'invalid_argument', 'Document invalide.');
+  }
+}
+/** Checklists, membres : cocher et valider seulement. Auteur et heure fixés par le serveur, checklist validée figée. */
+function memberCheckPatch(u, cur, data) {
+  if (cur?.valide) throw new HttpError(403, 'permission_denied', 'Checklist validée : seul un responsable peut la rouvrir.');
+  const out = {}, now = Date.now();
+  if (isObj(data.items)) out.items = Object.fromEntries(Object.entries(data.items).filter(([k, v]) => SEG.test(k) && isObj(v)).map(([k, v]) => [k, { ok: v.ok === true, by: u.id, at: now }]));
+  if (isObj(data.valide)) out.valide = { nom: String(data.valide.nom || '').slice(0, 60), snapshot: Array.isArray(data.valide.snapshot) ? data.valide.snapshot : [], by: u.id, at: now };
+  return out;
+}
 async function writeDoc(env, u, { op, path, data }) {
   if (!validPath(path)) throw new HttpError(400, 'invalid_argument', 'Chemin invalide.');
   if (!can(u, path, 'write')) throw new HttpError(403, 'permission_denied', 'Accès refusé.');
+  const memberCheck = path.startsWith('checks/') && u.level !== 'admin';
+  if (memberCheck) {
+    if (op === 'delete') throw new HttpError(403, 'permission_denied', 'Accès refusé.');
+    if (op === 'set') {
+      const cur = await env.DB.prepare('SELECT data FROM docs WHERE path = ?1').bind(path).first();
+      if (cur?.data) op = 'update'; // deux personnes ouvrent la checklist en même temps : fusion, pas d'écrasement
+      else if (isObj(data)) data = { items: {}, valide: null, historique: [], ...memberCheckPatch(u, null, data) };
+    }
+  }
+  if (op !== 'delete' && isObj(data)) checkShape(path, data);
   if (op === 'delete') { await env.DB.prepare(UPSERT).bind(path, null).run(); return { ok: true }; }
   if (op === 'set') { await env.DB.prepare(UPSERT).bind(path, serialize(data)).run(); return { data }; }
   if (op === 'update') {
@@ -199,7 +225,7 @@ async function writeDoc(env, u, { op, path, data }) {
     for (let i = 0; i < 6; i++) { // concurrence optimiste
       const row = await env.DB.prepare('SELECT data, seq FROM docs WHERE path = ?1').bind(path).first();
       if (!row || row.data === null) throw new HttpError(404, 'not_found', 'Document absent.');
-      const merged = merge(JSON.parse(row.data), data);
+      const cur = JSON.parse(row.data), merged = merge(cur, memberCheck ? memberCheckPatch(u, cur, data) : data);
       const r = await env.DB.prepare(
         'UPDATE docs SET data = ?1, seq = (SELECT MAX(seq)+1 FROM docs) WHERE path = ?2 AND seq = ?3'
       ).bind(serialize(merged), path, row.seq).run();
@@ -220,6 +246,22 @@ async function sync(env, u, since) {
   }
   const seq = results.length ? results[results.length - 1].seq : since;
   return { seq, more: results.length === PAGE, level: u.level, docs };
+}
+
+/* ---------------- suppression d'un événement et de ses données ---------------- */
+/** Efface en une transaction l'événement et ce qui n'existe que par lui (RGPD : aucune remarque nominative orpheline).
+ *  Débriefings, rapports et minuteurs sont conservés. Chaque ligne reçoit un seq unique pour la synchro. */
+const touch = (set, sel) => `UPDATE docs SET data = ${set}, seq = m.s FROM (SELECT path AS p, (SELECT MAX(seq) FROM docs) + ROW_NUMBER() OVER (ORDER BY seq) AS s FROM docs WHERE data IS NOT NULL AND ${sel}) AS m WHERE docs.path = m.p`;
+const HAS_REM = "path >= 'remarques/' AND path < 'remarques0' AND EXISTS (SELECT 1 FROM json_each(data, '$.items') j WHERE json_extract(j.value, '$.eventId') = ?1)";
+const REST = "(SELECT json_group_array(json(j.value)) FROM json_each(docs.data, '$.items') j WHERE json_extract(j.value, '$.eventId') IS NOT ?1)";
+async function deleteEvent(env, id) {
+  const q = sql => env.DB.prepare(sql).bind(id);
+  await env.DB.batch([
+    q(touch('NULL', "path IN (SELECT 'suivi/' || substr(d.path, 11) || '~' || json_extract(j.value, '$.id') FROM docs d, json_each(d.data, '$.items') j WHERE d.path >= 'remarques/' AND d.path < 'remarques0' AND d.data IS NOT NULL AND json_extract(j.value, '$.eventId') = ?1)")),
+    q(touch(`CASE WHEN docs.path LIKE 'remarques/anon%' THEN NULL ELSE json_set(docs.data, '$.items', json(${REST})) END`, HAS_REM)),
+    q(touch('NULL', "path >= 'notes/' AND path < 'notes0' AND json_extract(data, '$.eventId') = ?1")),
+    q(touch('NULL', "path IN ('evenements/' || ?1, 'ordres/' || ?1, 'planning/' || ?1, 'checks/' || ?1, 'todos/' || ?1, 'live/' || ?1)")),
+  ]);
 }
 
 /* ---------------- validation des comptes ---------------- */
@@ -264,7 +306,7 @@ const invPublic = r => ({ id: r.id, nom: r.nom, created: r.created, exp: r.exp, 
 
 /* ---------------- formulaire de remarques public ---------------- */
 async function openEvents(env) {
-  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE path LIKE 'evenements/%' AND data IS NOT NULL").all();
+  const { results } = await env.DB.prepare("SELECT path, data FROM docs WHERE path >= 'evenements/' AND path < 'evenements0' AND data IS NOT NULL").all();
   return results.map(r => { try { const d = JSON.parse(r.data); return { id: r.path.slice(11), titre: String(d.titre || ''), date: String(d.date || ''), ouvert: d.ouvert !== false }; } catch { return null; } })
     .filter(e => e && e.ouvert && SEG.test(e.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50).map(({ id, titre, date }) => ({ id, titre, date }));
 }
@@ -288,12 +330,13 @@ async function route(req, env, url) {
 
   /* --- public --- */
   if (p === 'signup' && method === 'POST') {
-    await limit(env, 'signup:' + ipOf(req), 5, 3600_000);
+    await limit(env, 'signup:' + ipOf(req), 40, 3600_000); // Wi-Fi partagé : toute l'équipe a la même IP
     if (body.website) return json({ ok: true }); // honeypot
     checkSignup(body);
     const email = body.email.trim().toLowerCase();
     let role = 'member';
     if (body.code) {
+      await limit(env, 'code:' + ipOf(req), 5, 3600_000);
       if (!env.ADMIN_SETUP_CODE || !safeEqStr(body.code, env.ADMIN_SETUP_CODE)) throw new HttpError(400, 'invalid_argument', 'Code responsable incorrect.');
       role = 'admin';
     }
@@ -308,7 +351,7 @@ async function route(req, env, url) {
     return json({ ok: true }, 200, { 'set-cookie': await newSession(env, id) });
   }
   if (p === 'login' && method === 'POST') {
-    await limit(env, 'login:' + ipOf(req), 10, 600_000);
+    await limit(env, 'login:' + ipOf(req), 40, 600_000);
     const email = String(body.email || '').trim().toLowerCase().slice(0, 254);
     await limit(env, 'login-acct:' + email, 20, 3600_000);
     const u = await env.DB.prepare('SELECT * FROM users WHERE email = ?1').bind(email).first();
@@ -318,7 +361,8 @@ async function route(req, env, url) {
       if (!body.otp) throw new HttpError(401, 'otp_required', 'Code de double authentification requis.');
       const st = await checkTotp(u.totp, body.otp, u.totp_last);
       if (!st) throw new HttpError(401, 'bad_otp', 'Code de double authentification incorrect.');
-      await env.DB.prepare('UPDATE users SET totp_last = ?1 WHERE id = ?2').bind(st, u.id).run();
+      const c = await env.DB.prepare('UPDATE users SET totp_last = ?1 WHERE id = ?2 AND totp_last < ?1').bind(st, u.id).run();
+      if (c.meta.changes !== 1) throw new HttpError(401, 'bad_otp', 'Code déjà utilisé. Attendez le suivant.'); // anti-rejeu atomique
     }
     return json({ ok: true }, 200, { 'set-cookie': await newSession(env, u.id) });
   }
@@ -376,13 +420,14 @@ async function route(req, env, url) {
 
   /* --- formulaire de remarques public (sans compte) --- */
   if (p === 'remarque/info' && method === 'POST') {
-    await limit(env, 'rem:' + ipOf(req), 120, 600_000);
+    await limit(env, 'rem:' + ipOf(req), 600, 600_000);
     return json({ events: await openEvents(env) });
   }
   if (p === 'remarque/submit' && method === 'POST') {
-    await limit(env, 'remw:' + ipOf(req), 10, 600_000);
-    await limit(env, 'remd:' + ipOf(req), 30, 86_400_000);
     if (body.website) return json({ ok: true }); // honeypot
+    await limit(env, 'remw:' + ipOf(req), 60, 600_000); // Wi-Fi partagé : toute l'assemblée a la même IP
+    await limit(env, 'remd:' + ipOf(req), 400, 86_400_000);
+    await limit(env, 'remall', 3000, 86_400_000); // plafond global : protège le quota de la base
     const eventId = typeof body.eventId === 'string' ? body.eventId : '';
     if (!(await openEvents(env)).some(e => e.id === eventId)) throw new HttpError(400, 'invalid_argument', 'Choisissez un événement ouvert.');
     const groupe = typeof body.groupe === 'string' ? body.groupe.trim().slice(0, 80) : '';
@@ -391,16 +436,19 @@ async function route(req, env, url) {
     if (texte.length < 5 || texte.length > 1500) throw new HttpError(400, 'invalid_argument', 'La remarque doit contenir entre 5 et 1500 caractères.');
     const nom = typeof body.nom === 'string' ? body.nom.trim().slice(0, 60) : '';
     if (!nom) throw new HttpError(400, 'invalid_argument', 'Indiquez votre nom.');
-    const now = Date.now(), id = 'r' + now.toString(36) + b64(rand(4)).replace(/[^A-Za-z0-9]/g, '');
-    const owner = 'anon' + [...rand(8)].map(b => b.toString(16).padStart(2, '0')).join('');
-    await env.DB.prepare(UPSERT).bind('remarques/' + owner, serialize({ items: [{ id, eventId, groupe, categorie: 'Autre', priorite: 'Normale', nom, texte, at: now, via: 'public' }], maj: now })).run();
+    const now = Date.now(), id = 'r' + now.toString(36) + hex(rand(3));
+    // Identifiant d'envoi : un nouvel essai après coupure réseau ne crée pas de doublon
+    const rid = /^[A-Za-z0-9-]{16,64}$/.test(String(body.rid || '')) ? body.rid : hex(rand(16));
+    const owner = 'anon' + (await sha256('rem:' + rid)).slice(0, 16);
+    const doc = { items: [{ id, eventId, groupe, categorie: 'Autre', priorite: 'Normale', nom, texte, at: now, via: 'public' }], maj: now };
+    await env.DB.prepare('INSERT INTO docs(path,data,seq) VALUES(?1,?2,(SELECT COALESCE(MAX(seq),0)+1 FROM docs)) ON CONFLICT(path) DO NOTHING').bind('remarques/' + owner, serialize(doc)).run();
     return json({ ok: true });
   }
 
   /* --- authentifié (fail-closed) --- */
   const u = await currentUser(req, env);
   if (!u) throw new HttpError(401, 'unauthenticated', 'Connexion requise.');
-  if (method !== 'GET') await limit(env, 'w:' + u.id, 120, 60_000);
+  if (method !== 'GET') await limit(env, 'w:' + u.id, 300, 60_000);
 
   if (p === 'me' && method === 'GET') return json({ user: publicUser(u) });
 
@@ -417,6 +465,13 @@ async function route(req, env, url) {
   }
   if (p === 'doc' && method === 'POST') return json(await writeDoc(env, u, body));
 
+  if (p === 'event/delete' && method === 'POST') {
+    if (u.level !== 'admin') throw new HttpError(403, 'permission_denied', 'Réservé aux responsables (2FA active).');
+    if (typeof body.id !== 'string' || !SEG.test(body.id)) throw new HttpError(400, 'invalid_argument', 'Événement invalide.');
+    await deleteEvent(env, body.id);
+    return json({ ok: true });
+  }
+
   if (p === 'profiles' && method === 'POST') {
     const ids = Array.isArray(body.ids) ? body.ids.filter(i => typeof i === 'string' && /^u[0-9a-f]{20}$/.test(i)).slice(0, 100) : [];
     const out = {};
@@ -428,6 +483,7 @@ async function route(req, env, url) {
   }
 
   /* --- compte --- */
+  if (method === 'POST' && ['password', 'totp/enable', 'totp/disable', 'account/delete'].includes(p)) await limit(env, 'sens:' + u.id, 10, 600_000); // anti-force brute avec session volée
   if (p === 'password' && method === 'POST') {
     if (!(await checkPw(String(body.current || ''), u.pw))) throw new HttpError(400, 'bad_credentials', 'Mot de passe actuel incorrect.');
     checkNewPw(body.next);
@@ -436,13 +492,14 @@ async function route(req, env, url) {
     return json({ ok: true }, 200, { 'set-cookie': await newSession(env, u.id) });
   }
   if (p === 'totp/setup' && method === 'POST') {
+    if (u.totp) throw new HttpError(400, 'invalid_argument', 'Double authentification déjà active : désactivez-la d’abord.');
     const secret = b32enc(rand(20));
     await env.DB.prepare('UPDATE users SET totp_pending = ?1 WHERE id = ?2').bind(secret, u.id).run();
     const label = encodeURIComponent('PCC:' + u.email);
     return json({ secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=PCC&algorithm=SHA1&digits=6&period=30` });
   }
   if (p === 'totp/enable' && method === 'POST') {
-    if (!u.totp_pending) throw new HttpError(400, 'invalid_argument', 'Relancez la configuration.');
+    if (u.totp || !u.totp_pending) throw new HttpError(400, 'invalid_argument', 'Relancez la configuration.');
     const st = await checkTotp(u.totp_pending, body.otp, 0);
     if (!st) throw new HttpError(400, 'bad_otp', 'Code incorrect. Vérifiez l’heure de votre téléphone.');
     await env.DB.prepare('UPDATE users SET totp = totp_pending, totp_pending = NULL, totp_last = ?1 WHERE id = ?2').bind(st, u.id).run();
@@ -538,8 +595,12 @@ async function route(req, env, url) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+    const insecure = url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1';
+    if (!url.pathname.startsWith('/api/')) {
+      if (insecure) { url.protocol = 'https:'; return Response.redirect(url.href, 301); }
+      return env.ASSETS.fetch(req);
+    }
+    if (insecure) {
       return json({ error: 'HTTPS requis.', code: 'https_required' }, 403);
     }
     try {
