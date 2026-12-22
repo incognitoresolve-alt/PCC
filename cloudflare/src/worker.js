@@ -134,6 +134,8 @@ async function limit(env, key, max, winMs) {
 const ipOf = req => req.headers.get('cf-connecting-ip') || 'local';
 
 /* ---------------- sessions ---------------- */
+// users.disabled : 0 = actif, 1 = bloqué, 2 = inscription en attente de validation par un responsable
+const ACTIVE = 0, BLOCKED = 1, PENDING = 2;
 function readCookie(req) {
   const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([A-Za-z0-9_-]{20,})'));
   return m ? m[1] : null;
@@ -150,9 +152,10 @@ async function newSession(env, uid) {
 async function currentUser(req, env) {
   const tok = readCookie(req); if (!tok) return null;
   const u = await env.DB.prepare(
-    'SELECT u.* FROM sessions s JOIN users u ON u.id = s.uid WHERE s.h = ?1 AND s.exp > ?2 AND u.disabled = 0'
+    'SELECT u.* FROM sessions s JOIN users u ON u.id = s.uid WHERE s.h = ?1 AND s.exp > ?2 AND u.disabled IN (0, 2)'
   ).bind(await sha256(tok), Date.now()).first();
   if (!u) return null;
+  u.pending = u.disabled !== ACTIVE;
   u.level = u.role === 'admin' && u.totp ? 'admin' : 'interact'; // responsable effectif seulement avec 2FA
   return u;
 }
@@ -275,6 +278,13 @@ function checkSignup(b) {
 function checkNewPw(pw) {
   if (typeof pw !== 'string' || pw.length < 10 || pw.length > 200) throw new HttpError(400, 'invalid_argument', 'Mot de passe : 10 caractères minimum.');
 }
+/** Efface un compte seulement s'il est encore en attente. */
+async function removePending(env, id) {
+  const r = await env.DB.prepare('DELETE FROM users WHERE id = ?1 AND disabled = 2').bind(id).run();
+  if (r.meta.changes !== 1) return false;
+  await env.DB.prepare('DELETE FROM sessions WHERE uid = ?1').bind(id).run();
+  return true;
+}
 const newId = () => 'u' + hex(rand(10));
 
 
@@ -342,8 +352,8 @@ async function route(req, env, url) {
     }
     const id = newId();
     try {
-      await env.DB.prepare('INSERT INTO users(id,email,name,pw,role,created) VALUES(?1,?2,?3,?4,?5,?6)')
-        .bind(id, email, body.name.trim(), await hashPw(body.password), role, Date.now()).run();
+      await env.DB.prepare('INSERT INTO users(id,email,name,pw,role,created,disabled) VALUES(?1,?2,?3,?4,?5,?6,?7)')
+        .bind(id, email, body.name.trim(), await hashPw(body.password), role, Date.now(), role === 'admin' ? ACTIVE : PENDING).run();
     } catch {
       // anti-énumération : message générique
       throw new HttpError(400, 'signup_failed', 'Inscription impossible avec ces informations. Si vous avez déjà un compte, connectez-vous.');
@@ -356,7 +366,7 @@ async function route(req, env, url) {
     await limit(env, 'login-acct:' + email, 20, 3600_000);
     const u = await env.DB.prepare('SELECT * FROM users WHERE email = ?1').bind(email).first();
     const ok = await checkPw(String(body.password || '').slice(0, 200), u?.pw);
-    if (!u || !ok || u.disabled) throw new HttpError(401, 'bad_credentials', 'Identifiants incorrects.');
+    if (!u || !ok || u.disabled === BLOCKED) throw new HttpError(401, 'bad_credentials', 'Identifiants incorrects.');
     if (u.totp) {
       if (!body.otp) throw new HttpError(401, 'otp_required', 'Code de double authentification requis.');
       const st = await checkTotp(u.totp, body.otp, u.totp_last);
@@ -450,11 +460,22 @@ async function route(req, env, url) {
   if (!u) throw new HttpError(401, 'unauthenticated', 'Connexion requise.');
   if (method !== 'GET') await limit(env, 'w:' + u.id, 300, 60_000);
 
+  if (u.pending) { // fail-closed : aucune donnée avant validation
+    if (p === 'me' && method === 'GET') return json({ user: { name: u.name, pending: true } });
+    if (p === 'account/cancel' && method === 'POST') {
+      await removePending(env, u.id);
+      return json({ ok: true }, 200, { 'set-cookie': cookieHeader('x'.repeat(20), 0) });
+    }
+    throw new HttpError(403, 'pending', 'Votre inscription attend la validation d’un responsable.');
+  }
+
   if (p === 'me' && method === 'GET') return json({ user: publicUser(u) });
 
   if (p === 'sync' && method === 'GET') {
     const since = Math.max(0, parseInt(url.searchParams.get('since') || '0', 10) || 0);
-    return json(await sync(env, u, since));
+    const out = await sync(env, u, since);
+    if (u.level === 'admin') out.pending = (await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE disabled = 2').first()).n;
+    return json(out);
   }
   if (p === 'doc' && method === 'GET') {
     const path = url.searchParams.get('path');
@@ -564,11 +585,15 @@ async function route(req, env, url) {
   if (p.startsWith('members')) {
     if (u.level !== 'admin') throw new HttpError(403, 'permission_denied', 'Réservé aux responsables (2FA active).');
     if (p === 'members' && method === 'GET') {
-      const { results } = await env.DB.prepare('SELECT id, name, email, role, totp IS NOT NULL AS totp, disabled, created FROM users ORDER BY name').all();
-      return json({ members: results.map(r => ({ ...r, totp: !!r.totp, disabled: !!r.disabled })) });
+      const { results } = await env.DB.prepare('SELECT id, name, email, role, totp IS NOT NULL AS totp, disabled, created FROM users ORDER BY disabled = 2 DESC, name').all();
+      return json({ members: results.map(r => ({ ...r, totp: !!r.totp, disabled: r.disabled === BLOCKED, pending: r.disabled === PENDING })) });
     }
     const id = String(body.id || '');
     if (!/^u[0-9a-f]{20}$/.test(id) || id === u.id) throw new HttpError(400, 'invalid_argument', 'Compte invalide.');
+    if (p === 'members/reject' && method === 'POST') { // refus : la demande et ses données sont effacées
+      if (!(await removePending(env, id))) throw new HttpError(404, 'not_found', 'Cette demande a déjà été traitée.');
+      return json({ ok: true });
+    }
     if (p === 'members/update' && method === 'POST') {
       if (body.role !== undefined) {
         if (!['member', 'admin'].includes(body.role)) throw new HttpError(400, 'invalid_argument', 'Rôle invalide.');

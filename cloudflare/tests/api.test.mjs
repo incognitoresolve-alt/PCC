@@ -39,6 +39,7 @@ function totp(secret) {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
 }
 const signup = async (n, code) => (await call('signup', { name: n, email: n + '@test.fr', password: 'motdepasse-' + n, consent: true, code })).c;
+const uid = n => sql.prepare('SELECT id FROM users WHERE name = ?').get(n)?.id;
 const set = (c, path, data, op = 'set') => call('doc', { op, path, data }, c);
 const rem = (x = {}, ip) => call('remarque/submit', { eventId: 'ev1', groupe: 'Jeunesse', nom: 'Test', texte: 'Une remarque', ...x }, null, ip);
 let adm, m1, m2, id1;
@@ -48,10 +49,27 @@ before(async () => {
   assert.equal((await set(adm, 'evenements/ev1', { titre: 'x' })).s, 403, 'responsable sans 2FA : pas de droits');
   const { j } = await call('totp/setup', {}, adm);
   assert.equal((await call('totp/enable', { otp: totp(j.secret) }, adm)).s, 200);
+  for (const n of ['un', 'deux']) assert.equal((await call('members/update', { id: uid(n), disabled: false }, adm)).s, 200);
   id1 = (await call('me', null, m1)).j.user.id;
   for (const [id, ouvert] of [['ev1', true], ['ev2', true], ['ev3', false]]) assert.equal((await set(adm, 'evenements/' + id, { titre: id, date: '2026-12-24', ouvert })).s, 200);
 });
 
+test('inscription : aucun accès avant validation, puis approbation ou refus', async () => {
+  const c = await signup('trois');
+  assert.deepEqual((await call('me', null, c)).j.user, { name: 'trois', pending: true });
+  for (const [p, b] of [['sync?since=0'], ['doc?path=evenements/ev1'], ['doc', { op: 'set', path: 'dispos/' + uid('trois'), data: {} }], ['profiles', { ids: [] }], ['members'], ['totp/setup', {}], ['members/update', { id: uid('trois'), disabled: false }]]) assert.equal((await call(p, b, c)).s, 403, p);
+  assert.equal((await call('login', { email: 'trois@test.fr', password: 'motdepasse-trois' })).s, 200);
+  assert.equal((await call('sync?since=0', null, adm)).j.pending, 1);
+  assert.equal((await call('sync?since=0', null, m1)).j.pending, undefined);
+  assert.equal((await call('members/update', { id: uid('trois'), disabled: false }, m1)).s, 403);
+  assert.equal((await call('members/update', { id: uid('trois'), disabled: false }, adm)).s, 200);
+  assert.equal((await call('sync?since=0', null, c)).s, 200);
+  assert.equal((await call('members/reject', { id: uid('trois') }, adm)).s, 404, 'un compte actif ne peut pas être refusé');
+  const d = await signup('quatre');
+  assert.equal((await call('members/reject', { id: uid('quatre') }, adm)).s, 200);
+  assert.equal(uid('quatre'), undefined); assert.equal((await call('me', null, d)).s, 401);
+  const e = await signup('cinq'); assert.equal((await call('account/cancel', {}, e)).s, 200); assert.equal(uid('cinq'), undefined);
+});
 test('formulaire public : liste, validation, enregistrement, honeypot', async () => {
   assert.deepEqual((await call('remarque/info', {})).j.events.map(e => e.id).sort(), ['ev1', 'ev2']);
   for (const bad of [{ eventId: 'ev3' }, { eventId: 'nope' }, { groupe: ' ' }, { nom: '' }, { texte: 'abc' }, { texte: 'x'.repeat(1501) }]) assert.equal((await rem(bad)).s, 400, JSON.stringify(bad).slice(0, 40));

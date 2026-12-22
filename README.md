@@ -14,7 +14,7 @@ cloudflare/scripts/         build.mjs (génère public/) · embed.mjs (embarque 
 cloudflare/tests/           Tests de l'API (droits, formulaire public, suppression, synchro)
 cloudflare/migrations/      Schéma de la base D1
 wrangler.toml               Configuration Cloudflare unique
-.github/workflows/          Tests à chaque push, déploiement manuel de secours
+.github/workflows/          Tests et déploiement de secours, à la main
 ```
 
 ## Commandes
@@ -33,7 +33,7 @@ Pour le développement local, `.dev.vars` (non versionné) doit contenir `ADMIN_
 
 **Cloudflare Workers Builds** met le site en ligne à chaque push sur `ccr-c47013d1-5eti0l`. Aucun secret GitHub n'est nécessaire. Les migrations D1 ne sont pas appliquées dans ce mode : en cas de nouvelle migration, lancer `npm run migrate`.
 
-**GitHub Actions** exécute les tests à chaque push. Un déploiement de secours se lance à la main (*Actions → Run workflow*). Il demande deux secrets (*Settings → Secrets and variables → Actions*) :
+**GitHub Actions** ne se lance pas à chaque push, pour ne consommer aucun crédit. Lancer `npm test` avant de publier. Les tests et un déploiement de secours se lancent à la main (*Actions → Run workflow*). Il demande deux secrets (*Settings → Secrets and variables → Actions*) :
 
 | Nom | Valeur |
 |---|---|
@@ -47,7 +47,7 @@ Le secret `ADMIN_SETUP_CODE`, qui sert à créer les comptes responsables, est s
 
 1. Ouvrir le site, choisir « Créer un compte » puis « Je suis responsable », et saisir `ADMIN_SETUP_CODE`.
 2. Dans *Mon compte*, activer la double authentification. Elle est obligatoire pour obtenir les droits de responsable.
-3. Partager le lien du site aux membres. Chacun crée son propre compte, avec les droits de membre.
+3. Partager le lien du site aux membres. Chacun crée son compte, puis un responsable l'approuve dans *Mon compte → Comptes des membres*. Aucune donnée n'est visible avant.
 4. Pour les remarques, partager le lien ou le QR code du formulaire (*Événement → Partager*). Il s'ouvre sans compte.
 5. En cas de mot de passe oublié : *Mon compte → Comptes des membres → Réinitialiser*.
 

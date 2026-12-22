@@ -76,7 +76,7 @@
     while (more) {
       const r = await api('sync?since=' + since);
       if (level !== null && r.level !== level) { store.clear(); since = 0; level = r.level; changed = null; continue; }
-      level = r.level;
+      level = r.level; if (r.pending !== undefined) showPending(r.pending);
       for (const d of r.docs) { if (d.data === null) store.delete(d.path); else store.set(d.path, d.data); if (changed) changed.add(d.path); }
       since = r.seq; more = r.more;
     }
@@ -173,6 +173,7 @@
         <label class="chk"><input type="checkbox" id="au-ok"> <span>J’accepte les <a href="/cgu.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>`}
         <div class="msg err" id="au-msg" role="alert" hidden></div>
         <button class="btn" type="submit">${login ? 'Se connecter' : 'Créer mon compte'}</button>
+        ${login ? '' : '<p class="mute" style="margin:0">Votre inscription sera validée par un responsable avant l’accès aux informations.</p>'}
         <p class="mute" style="margin:0">${login ? 'Pas encore de compte ? <a href="#" id="au-sw">Créer un compte</a>' : 'Déjà inscrit ? <a href="#" id="au-sw">Se connecter</a>'}</p>
         ${login ? '<p class="mute" style="margin:0">Mot de passe oublié ? Demandez une réinitialisation au responsable de la PCC.</p>' : ''}
       </form></div>`;
@@ -219,6 +220,40 @@
     }
     $('ac-out').onclick = async () => { $('ac-out').disabled = true; await api('logout', {}).catch(() => {}); location.replace('/'); };
     $('ac-open').onclick = openAccount;
+  }
+
+  let nPending = 0;
+  function showPending(n) { // demandes d'inscription à valider (responsables)
+    const b = $('ac-open'); if (!b || n === nPending) return;
+    nPending = n;
+    b.innerHTML = 'Mon compte' + (n ? ` <span class="badge" title="${n} inscription(s) à valider">${n}</span>` : '');
+    let w = $('ac-pend');
+    if (!w) { w = document.createElement('p'); w.id = 'ac-pend'; w.className = 'acct-warn'; document.querySelector('header .wrap').append(w); }
+    w.hidden = !n;
+    w.innerHTML = `${n} ${n > 1 ? 'inscriptions attendent' : 'inscription attend'} votre validation. <button type="button" class="btn sm onband">Voir</button>`;
+    w.querySelector('button').onclick = openAccount;
+    if ($('ac-dlg')?.open && $('ac-mem')) loadMembers();
+  }
+  function pendingScreen() {
+    $('h').textContent = 'Inscription en attente';
+    $('sub').textContent = 'Espace réservé aux membres de la PCC.';
+    root().innerHTML = `<div class="auth"><div class="panel stackf"><h2>Merci ${esc(me.name)}, votre demande est envoyée</h2>
+      <p style="margin:0">Un responsable de la PCC doit valider votre inscription. Cette page s’ouvrira toute seule dès que ce sera fait.</p>
+      <p class="mute" style="margin:0">Vous pouvez la fermer et revenir vous connecter plus tard. Pour aller plus vite, prévenez votre responsable.</p>
+      <div class="msg err" id="pe-msg" role="alert" hidden></div>
+      <div class="row"><button class="btn" type="button" id="pe-chk">Vérifier maintenant</button><button class="btn ghost" type="button" id="pe-out">Déconnexion</button><button class="btn ghost" type="button" id="pe-del">Annuler ma demande</button></div></div></div>`;
+    const check = async manual => {
+      if (document.hidden && !manual) return;
+      try { if (!(await api('me')).user.pending) location.reload(); else if (manual) showMsg('pe-msg', 'Votre demande n’est pas encore validée.'); }
+      catch (e) { if (e.status === 401) location.reload(); else if (manual) showMsg('pe-msg', e.message); }
+    };
+    setInterval(check, 20000);
+    $('pe-chk').onclick = async () => { $('pe-chk').disabled = true; await check(true); $('pe-chk').disabled = false; };
+    $('pe-out').onclick = async () => { await api('logout', {}).catch(() => {}); location.replace('/'); };
+    $('pe-del').onclick = async () => {
+      if (!confirm('Annuler votre demande et effacer vos informations ?')) return;
+      try { await api('account/cancel', {}); location.replace('/'); } catch (e) { showMsg('pe-msg', e.message); }
+    };
   }
 
   function openAccount() {
@@ -312,12 +347,15 @@
     try {
       const { members } = await api('members');
       box.innerHTML = members.map(m => `<div class="item"><div class="row" style="justify-content:space-between">
-        <div><b>${esc(m.name)}</b> <span class="mute">${esc(m.email)}</span><br><span class="tag">${m.role === 'admin' ? 'Responsable' : 'Membre'}</span> ${m.totp ? '<span class="tag ok">2FA</span>' : ''} ${m.disabled ? '<span class="tag hot">Bloqué</span>' : ''}</div>
-        ${m.id === me.id ? '<span class="mute">Vous</span>' : `<div class="row">
+        <div><b>${esc(m.name)}</b> <span class="mute">${esc(m.email)}</span><br><span class="tag">${m.role === 'admin' ? 'Responsable' : 'Membre'}</span> ${m.totp ? '<span class="tag ok">2FA</span>' : ''} ${m.disabled ? '<span class="tag hot">Bloqué</span>' : ''}${m.pending ? '<span class="tag warn">À valider</span>' : ''}</div>
+        ${m.id === me.id ? '<span class="mute">Vous</span>' : m.pending ? `<div class="row"><button class="btn sm" type="button" data-mok="${m.id}">Approuver</button><button class="btn sm ghost" type="button" data-mno="${m.id}">Refuser</button></div>` : `<div class="row">
           <button class="btn sm ghost" type="button" data-mrole="${m.id}" data-v="${m.role === 'admin' ? 'member' : 'admin'}">${m.role === 'admin' ? 'Retirer responsable' : 'Nommer responsable'}</button>
           <button class="btn sm ghost" type="button" data-mdis="${m.id}" data-v="${m.disabled ? 0 : 1}">${m.disabled ? 'Débloquer' : 'Bloquer'}</button>
           <button class="btn sm ghost" type="button" data-mreset="${m.id}">Réinitialiser le mot de passe</button></div>`}
         </div><div class="msg" id="mm-${m.id}" hidden></div></div>`).join('') || '<p class="mute">Aucun compte.</p>';
+      const decide = (b, path, body) => async () => { b.disabled = true; try { await api(path, body); } catch (e) { alert(e.message); } await loadMembers(); window.PCC_SYNC().catch(() => {}); };
+      box.querySelectorAll('[data-mok]').forEach(b => b.onclick = decide(b, 'members/update', { id: b.dataset.mok, disabled: false }));
+      box.querySelectorAll('[data-mno]').forEach(b => b.onclick = () => { if (confirm('Refuser cette inscription ? La demande sera effacée.')) decide(b, 'members/reject', { id: b.dataset.mno })(); });
       box.querySelectorAll('[data-mrole]').forEach(b => b.onclick = async () => { b.disabled = true; await api('members/update', { id: b.dataset.mrole, role: b.dataset.v }).catch(e => alert(e.message)); loadMembers(); });
       box.querySelectorAll('[data-mdis]').forEach(b => b.onclick = async () => { b.disabled = true; await api('members/update', { id: b.dataset.mdis, disabled: b.dataset.v === '1' }).catch(e => alert(e.message)); loadMembers(); });
       box.querySelectorAll('[data-mreset]').forEach(b => b.onclick = async () => {
@@ -365,6 +403,7 @@
       try {
         const r = await api('me');
         me = r.user;
+        if (me.pending) { pendingScreen(); return new Promise(() => {}); }
         accountBar();
         tick();
         return;
